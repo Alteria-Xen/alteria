@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<title>Alteria · Controller</title>
+<link rel="stylesheet" href="css/pad.css">
+</head>
+<body>
+<header class="ptop" id="ptop"><span class="pwho" id="pwho">Alteria</span><span class="pturn" id="pturn"></span></header>
+
+<main>
+  <section id="vConnect" class="view on">
+    <div class="pmsg"><div class="logo">Alteria</div><div id="connMsg">Connecting to the game screen…</div>
+      <form id="codeForm" hidden><p>Type the room code shown on the game screen:</p><input id="codeIn" maxlength="8" autocomplete="off" autocapitalize="off"><button class="pbtn primary">Join</button></form>
+    </div>
+  </section>
+
+  <section id="vSelect" class="view">
+    <div class="selhead"><b>Pick your character</b><input id="pSearch" placeholder="Search…" autocomplete="off"></div>
+    <div id="pGrid" class="pgrid"></div>
+  </section>
+
+  <section id="vWait" class="view">
+    <div class="pmsg"><div id="waitCard" class="waitcard"></div><div id="waitMsg"></div><button class="pbtn" id="btUnpick">Change character</button></div>
+  </section>
+
+  <section id="vBattle" class="view">
+    <div class="opp" id="opp"></div>
+    <div class="me" id="me"></div>
+    <div class="act" id="act"></div>
+    <details class="moreinfo" id="moreinfo"><summary>My statuses and card details</summary><div id="meMore"></div></details>
+  </section>
+</main>
+
+<div class="sheet" id="sheet"><div class="sheetbody" id="sheetBody"></div></div>
+<div class="pzoom" id="pzoom"></div>
+
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/pad.js"></script>
+</body>
+</html>

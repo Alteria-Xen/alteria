@@ -1,0 +1,25 @@
+/* Phones-as-controllers screen (main display side) */
+#couch { flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:20px; text-align:center; }
+.couchtitle { font-family:"Cinzel","Palatino Linotype",Georgia,serif; color:var(--gold2, #f2c14e); font-size:clamp(28px,4vw,44px); text-shadow:0 0 14px rgba(255,170,60,.45); }
+.couchwrap { display:flex; flex-wrap:wrap; gap:28px; align-items:center; justify-content:center; }
+.qrbox { background:#fff; border-radius:18px; padding:16px; box-shadow:0 0 0 4px var(--gold2, #f2c14e), 0 10px 40px rgba(0,0,0,.6); width:min(340px, 80vw); }
+.qrbox .qr svg { width:100%; height:auto; display:block; }
+.qrbox .qrwait { color:#333; padding:120px 0; }
+.qrurl { color:#222; font-size:13px; word-break:break-all; margin-top:6px; }
+.qrurl a { color:#1b3fa8; }
+.qrurl .rc { font-size:15px; margin-top:4px; letter-spacing:1px; }
+.couchside { max-width:420px; display:flex; flex-direction:column; gap:14px; }
+.couchhelp { color:#d6dbef; margin:0; font-size:16px; line-height:1.5; background:var(--glass, #0008); border:1px solid var(--edge, #fff3); border-radius:12px; padding:12px 16px; }
+.slots { display:flex; flex-direction:column; gap:10px; }
+.slot { border-radius:12px; padding:12px 16px; background:var(--glass, #0008); border:2px dashed #475066; text-align:left; transition:border-color .2s, box-shadow .2s; }
+.slot .sl { font-weight:800; font-size:18px; }
+.slot.p1 .sl { color:var(--p1); } .slot.p2 .sl { color:var(--p2); }
+.slot .ss { color:#c9cfe6; font-size:14px; }
+.slot.on { border-style:solid; border-color:#6b7890; }
+.slot.done { border-color:var(--good); box-shadow:0 0 16px rgba(91,209,139,.35); }
+.couchmini { position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:15; background:#fff; border-radius:10px; padding:6px; display:none; width:120px; text-align:center; box-shadow:0 4px 18px #0009; opacity:.85; }
+.couchmini.on { display:block; }
+.couchmini.alert { opacity:1; width:200px; box-shadow:0 0 0 4px var(--bad), 0 4px 18px #0009; }
+.couchmini .mq svg { width:100%; height:auto; display:block; }
+.couchmini .mt { color:#222; font-size:11px; font-weight:700; }
+#menu { justify-content:safe center; overflow-y:auto; }
