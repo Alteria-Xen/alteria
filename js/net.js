@@ -120,7 +120,7 @@
 
   // Which room to use: Claude's room inside Claude, peer-to-peer everywhere else.
   const params0 = new URLSearchParams(location.search);
-  const forceP2P = params0.has('p2p') || /(^|\.)github\.io$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';
+  const forceP2P = params0.has('p2p') || !window.ALTERIA_IN_CLAUDE || location.protocol === 'file:';
   let roomP = null;
   function getRoom() {
     if (!roomP) {

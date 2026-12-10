@@ -3,6 +3,11 @@
 // free TURN relay so phones on mobile data or strict Wi-Fi can still connect.
 'use strict';
 window.P2P_PREFIX = 'alteria-game-';
+// Running inside Claude (an artifact frame or Claude's desktop app)? Anywhere else (the public
+// site on any domain, a local server, a downloaded copy) uses peer-to-peer and needs no sign-in.
+let _top = true; try { _top = window.top === window.self; } catch (e) { _top = false; }
+window.ALTERIA_IN_CLAUDE = !_top || /claude|anthropic/i.test(location.hostname);
+window.ALTERIA_PUBLIC_URL = 'https://alteria-xen.github.io/alteria/';
 window.P2P_OPTS = (() => {
   const o = {
     debug: 0,

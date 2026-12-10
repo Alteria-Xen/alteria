@@ -20,7 +20,7 @@ const COUCH = (() => {
   // Phones open pad.html. On the public site (or a local server) use this same site;
   // inside Claude, send phones to the public site, which needs no sign-in.
   function padURL() {
-    const local = /^https?:$/.test(location.protocol) && (/(^|\.)github\.io$/.test(location.hostname) || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname));
+    const local = /^https?:$/.test(location.protocol) && !window.ALTERIA_IN_CLAUDE;
     const base = local ? new URL('pad.html', location.href).href.split('?')[0] : PUBLIC_URL + 'pad.html';
     const ph = new URLSearchParams(location.search).get('peer');
     return base + '?r=' + code + (ph ? '&peer=' + encodeURIComponent(ph) : '');
