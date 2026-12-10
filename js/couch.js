@@ -11,10 +11,11 @@ const COUCH = (() => {
   const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 
   let peer = null, code = '', active = false, scr = 'lobby', pushT = null;
-  const conns = [null, null], tokens = [null, null];
+  const conns = [null, null], tokens = [null, null], lastSeen = [0, 0];
+  const alive = (i) => isOpen(conns[i]) && Date.now() - lastSeen[i] < 7000;
 
   const status = (t, cls) => { const s = $('#couchStatus'); if (s) { s.textContent = t || ''; s.className = 'onstatus ' + (cls || ''); } };
-  const isOpen = (c) => c && c.open;
+  const isOpen = (c) => !!(c && c.open);
 
   // Phones open pad.html. On the public site (or a local server) use this same site;
   // inside Claude, send phones to the public site, which needs no sign-in.
@@ -41,6 +42,9 @@ const COUCH = (() => {
       else if (pick) t = '✓ Picked ' + ((S.skins[i] && SKINS[pick]) ? SKINS[pick].name : CARDS[pick].name);
       else t = 'Connected · picking a character…';
       box.querySelector('.ss').textContent = t;
+      let kb = box.querySelector('.kick');
+      if (!kb) { kb = el('button', 'kick', 'Free this seat'); kb.title = 'Disconnect this phone so another one can join'; kb.onclick = () => freeSeat(i); box.appendChild(kb); }
+      kb.hidden = !(isOpen(c) || tokens[i]);
       box.classList.toggle('on', isOpen(c));
       box.classList.toggle('done', isOpen(c) && !!pick);
     }
@@ -53,6 +57,17 @@ const COUCH = (() => {
       if (t) t.textContent = lost.length ? `Player ${lost.map(i => i + 1).join(' & ')}: scan to reconnect` : `Room ${code.toUpperCase()}`;
     }
   }
+
+  function freeSeat(i) {
+    const c = conns[i]; conns[i] = null; tokens[i] = null; S.picks[i] = null;
+    if (c) { try { c.send({ t: 'kicked' }); } catch (e) { } setTimeout(() => { try { c.close(); } catch (e) { } }, 300); }
+    slotsUI();
+  }
+  // Drop phones that went silent (screen locked, left the page, lost network) so they can rejoin.
+  setInterval(() => {
+    if (!active) return;
+    for (const i of [0, 1]) if (conns[i] && !alive(i)) { try { conns[i].close(); } catch (e) { } conns[i] = null; slotsUI(); }
+  }, 3000);
 
   function start(tries = 0) {
     stop();
@@ -110,15 +125,16 @@ const COUCH = (() => {
       const tok = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
       let s = [0, 1].find(i => tok && tokens[i] === tok);
       if (s === undefined) s = [0, 1].find(i => !tokens[i]);
-      if (s === undefined) s = [0, 1].find(i => !isOpen(conns[i]));   // take over a lost phone's seat
+      if (s === undefined) s = [0, 1].find(i => !alive(i));   // take over a lost or silent phone's seat
       if (s === undefined) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); return; }
       if (conns[s] && conns[s] !== conn) try { conns[s].close(); } catch (e) { }
       conns[s] = conn; tokens[s] = tok || ('t' + Math.random().toString(36).slice(2));
-      conn.slot = s;
+      conn.slot = s; lastSeen[s] = Date.now();
       conn.send({ t: 'hello', slot: s, token: tokens[s], code });
       slotsUI(); push(true);
       return;
     }
+    if (conn.slot !== undefined && conns[conn.slot] === conn) lastSeen[conn.slot] = Date.now();
     if (m.t === 'cmd' && conn.slot !== undefined && conns[conn.slot] === conn) command(conn.slot, m);
   }
 

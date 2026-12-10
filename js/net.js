@@ -116,14 +116,6 @@
       },
     };
   }
-  window.P2P_PREFIX = 'alteria-game-';
-  function p2pOpts() {
-    // ?peer=host:port points at a self-hosted PeerJS server (used for testing); default is the free public one.
-    const o = { debug: 0 }, h = new URLSearchParams(location.search).get('peer');
-    if (h) { const [host, port] = h.split(':'); Object.assign(o, { host, port: +(port || 443), secure: location.protocol === 'https:' && !/^(localhost|127\.)/.test(host), path: '/' }); }
-    return o;
-  }
-  window.P2P_OPTS = p2pOpts();
   const P2P_PREFIX = window.P2P_PREFIX, P2P_OPTS = window.P2P_OPTS;
 
   // Which room to use: Claude's room inside Claude, peer-to-peer everywhere else.

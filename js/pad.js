@@ -3,7 +3,7 @@
 // their own character and stats. The battle itself runs on the main screen.
 'use strict';
 (function () {
-  const PREFIX = 'alteria-game-tv-';
+  const PREFIX = window.P2P_PREFIX + 'tv-';
   const $ = (s) => document.querySelector(s);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,7 +12,7 @@
   const ELEM_ICON = { Fire: '🔥', Water: '💧', Poison: '☠️', Lightning: '⚡', Ice: '❄️', Dark: '🌑', Holy: '✨', Multi: '🌈', 'Ice/Poison': '❄️' };
 
   const params = new URLSearchParams(location.search);
-  const P2P_OPTS = (() => { const o = { debug: 0 }, h = params.get('peer'); if (h) { const [host, port] = h.split(':'); Object.assign(o, { host, port: +(port || 443), secure: location.protocol === 'https:' && !/^(localhost|127\.)/.test(host), path: '/' }); } return o; })();
+  const P2P_OPTS = window.P2P_OPTS;
   let code = (params.get('r') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   let peer = null, conn = null, slot = null, st = null, retryT = null, everConnected = false, fullStop = false;
   const tokKey = () => 'alteria-pad-' + code;
@@ -51,12 +51,12 @@
     $('#codeForm').hidden = true; fullStop = false; connect();
   };
 
-  function connect() {
+  function connect(keepMsg) {
     clearTimeout(retryT);
     if (!code) return askCode('Scan the QR code on the game screen, or type its room code.');
     if (typeof Peer !== 'function') { $('#connMsg').textContent = 'This browser can\'t connect. Try an up-to-date Chrome or Safari.'; return; }
     view('vConnect');
-    $('#connMsg').textContent = everConnected ? 'Connection lost. Reconnecting…' : 'Connecting to the game screen…';
+    if (!keepMsg) $('#connMsg').textContent = everConnected ? 'Connection lost. Reconnecting…' : 'Connecting to the game screen…';
     const startPeer = () => {
       if (peer && !peer.destroyed && peer.open) return Promise.resolve();
       if (peer) try { peer.destroy(); } catch (e) { }
@@ -74,24 +74,36 @@
     startPeer().then(() => {
       const c = peer.connect(PREFIX + code, { reliable: true });
       conn = c;
+      clearTimeout(openT);
+      openT = setTimeout(() => {   // the direct link to the game screen never opened
+        if (c.open || conn !== c) return;
+        slowTries++;
+        $('#connMsg').innerHTML = 'Still trying to reach the game screen…<div class="hint">If this keeps happening: connect this phone to the <b>same Wi-Fi</b> as the game screen, and open the link in <b>Chrome or Safari</b> (not inside the camera or another app).</div>';
+        conn = null; try { c.close(); } catch (e) { }
+        retry(true);
+      }, 12000);
       c.on('open', () => {
-        let token = ''; try { token = sessionStorage.getItem(tokKey()) || localStorage.getItem(tokKey()) || ''; } catch (e) { }
+        clearTimeout(openT);
+        let token = ''; try { token = sessionStorage.getItem(tokKey()) || ''; } catch (e) { }
         c.send({ t: 'join', token });
       });
       c.on('data', onData);
       c.on('close', () => { if (conn === c) { conn = null; if (!fullStop) retry(); } });
       c.on('error', () => {});
-    }).catch(() => {});
+    }).catch(() => { $('#connMsg').innerHTML = 'Can\'t reach the connection server. Check this phone\'s internet connection. Retrying…'; });
   }
-  function retry() { clearTimeout(retryT); if (fullStop) return; retryT = setTimeout(connect, 2000); if (everConnected) { view('vConnect'); $('#connMsg').textContent = 'Connection lost. Reconnecting…'; } }
+  let openT = null, slowTries = 0;
+  setInterval(() => send({ t: 'ping' }), 2500);
+  function retry(keepMsg) { clearTimeout(retryT); if (fullStop) return; retryT = setTimeout(() => connect(keepMsg), keepMsg ? 3000 : 1500); if (everConnected && !keepMsg) { view('vConnect'); $('#connMsg').textContent = 'Connection lost. Reconnecting…'; } }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !(conn && conn.open) && !fullStop) connect(); });
 
   function onData(m) {
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'full') { fullStop = true; view('vConnect'); $('#connMsg').textContent = 'This game already has two players.'; return; }
+    if (m.t === 'kicked') { fullStop = true; try { sessionStorage.removeItem(tokKey()); } catch (e) { } view('vConnect'); $('#connMsg').innerHTML = 'The game screen freed your seat. <a href="">Tap here to join again</a>.'; return; }
+    if (m.t === 'full') { view('vConnect'); retry(true); $('#connMsg').innerHTML = 'This game already has two players. Waiting for a seat… If one of them is a phone that isn\'t playing, tap <b>Free this seat</b> on the game screen.'; return; }
     if (m.t === 'hello') {
       slot = m.slot; everConnected = true;
-      try { sessionStorage.setItem(tokKey(), m.token); localStorage.setItem(tokKey(), m.token); } catch (e) { }
+      try { sessionStorage.setItem(tokKey(), m.token); } catch (e) { }
       document.body.className = 'p' + (slot + 1);
       $('#pwho').textContent = `Player ${slot + 1}`;
       vibrate([30, 40, 30]);

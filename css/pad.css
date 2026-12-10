@@ -88,3 +88,4 @@ body.p2 .opp { border-left-color:var(--p1); }
 .minfo { font-size:14px; margin-top:6px; }
 .pzoom { position:fixed; inset:0; background:#000d; display:none; align-items:center; justify-content:center; z-index:30; }
 .pzoom.on { display:flex; } .pzoom .cimg { max-width:94vw; max-height:90vh; border-radius:12px; }
+.pmsg .hint { margin-top:10px; font-size:14px; color:var(--dim); line-height:1.5; } .pmsg a { color:var(--gold); }
