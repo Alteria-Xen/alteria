@@ -157,6 +157,7 @@
   let pending = new Map();  // guest: my requests not yet confirmed
   let welcomed = false;
   let pumping = false;
+  let leaving = false;      // this player chose Main menu: keep sending for a moment, apply nothing
 
   const status = (txt, cls) => { const s = $('#onStatus'); if (s) { s.textContent = txt; s.className = 'onstatus ' + (cls || ''); } };
   const banner = (txt) => { const b = $('#netBanner'); if (!b) return; b.textContent = txt || ''; b.classList.toggle('on', !!txt); };
@@ -190,12 +191,14 @@
       case 'free': return S.phase === 'freehit';
       case 'ans': return S.phase === 'ask' && S.asking && (S.asking.p === S.game.a ? 0 : 1) === from;
       case 'next': return S.phase === 'reveal' && d.i === from && !S.nready[from];
-      case 'rematch': case 'repick': return S.phase === 'over';
+      case 'rematch': case 'repick': return S.phase === 'over' && from === 0;
+      case 'post': return S.phase === 'over' && d.i === from && ['rematch', 'repick', 'menu'].includes(d.v) && S.post[from] !== d.v;
     }
     return false;
   }
 
   function applyOne(a) {
+    if (leaving) return;
     const d = a.d || {};
     switch (a.type) {
       case 'start':
@@ -212,6 +215,7 @@
         if (role === 'host') hostAdd({ type: 'start', d: { seed: (realRandom() * 2 ** 32) >>> 0, picks: S.picks, skins: S.skins } }, 0);
         return;
       case 'repick':
+        S.post = [null, null];
         Math.random = realRandom;
         S.gameNo = (S.gameNo || 0) + 1;
         S.picks = [null, null]; S.skins = [false, false]; startSelect(NET.me);
@@ -347,7 +351,12 @@
     }, () => {}));
   }
 
+  // Leave after a short delay, so the last action (e.g. "went to main menu") reaches the other player.
+  function leaveSoon() { leaving = true; pump(); setTimeout(() => { if (leaving) leave(); }, 1500); }
+  let noticeT = null;
+  function notice(txt) { banner(txt); clearTimeout(noticeT); noticeT = setTimeout(() => banner(''), 6000); }
   function leave() {
+    leaving = false;
     for (const u of unsubs) try { u(); } catch (e) { }
     for (const t of timers) { clearInterval(t); clearTimeout(t); }
     unsubs = []; timers = [];
@@ -362,7 +371,7 @@
   function pickChar(id, skin) { act('pick', { i: NET.me, id, skin }); }
 
   const dbg = () => ({ CNT, pumping, busy: busy(), role, applied, logLen: log.length, holes: log.filter(x => !x).length, pending: pending.size, inbox: inbox.length, welcomed, phase: S.phase });
-  Object.assign(NET, { act, kick, leave, pickChar, dbg });
+  Object.assign(NET, { act, kick, leave, leaveSoon, notice, pickChar, dbg, isHost: () => role === 'host' });
 
   // ------------------------------------------------------------ menu wiring
   const PUBLIC_URL = window.ALTERIA_PUBLIC_URL || 'https://alteria-xen.github.io/alteria/';

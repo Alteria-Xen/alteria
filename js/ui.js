@@ -174,7 +174,7 @@ function startBattle() {
   S.game.ask = askHuman;
   S.game.onRoll = (info) => { render(); return FX.d20(info); };
   S.hpPrev = null; S.hpShown = [null, null]; S.animTurn = 0;
-  S.result = null;
+  S.result = null; S.post = [null, null];
   S.gameNo = (S.gameNo || 0) + 1;
   $('#btMenu').textContent = NET.on ? '← Leave game' : couch() ? '← New characters' : '← Characters';
   $('#modeTxt').textContent = NET.on ? `Online · room ${NET.code} · you are Player ${NET.me + 1} · keys A S D F, or click a move` : S.mode === 'pvp' ? 'Two players · P1 keys A S D F · P2 keys J K L ;' : couch() ? `Phones as controllers · room ${COUCH.code().toUpperCase()} · pick moves on your phones` : `Vs AI${S.mode === 'aieasy' ? ' (easy)' : ''} · your keys A S D F, or click a move`;
@@ -326,7 +326,7 @@ function renderSide(i) {
   const wrap = el('div', 'cardwrap'); wrap.appendChild(cardVisual(p.cardId, 'cardimg', p.skin && !p.borrowed)); side.appendChild(wrap);
   const hpPct = Math.max(0, Math.min(1, p.hp / p.maxhp));
   const from = S.hpShown && S.hpShown[i] !== null && S.hpShown[i] !== undefined ? S.hpShown[i] : hpPct;
-  const bar = el('div', 'hpbar', `<div class="ghost" style="width:${Math.max(from, hpPct) * 100}%"></div><div class="fill ${hpPct < .3 ? 'low' : hpPct < .6 ? 'mid' : ''}" style="width:${from * 100}%"></div><div class="txt">${Math.max(0, p.hp)} / ${p.maxhp} HP${p.armor ? ` · 🛡 ${p.armor}` : ''}</div>`);
+  const bar = el('div', 'hpbar', `<div class="ghost" style="width:${Math.max(from, hpPct) * 100}%"></div><div class="fill ${hpPct < .3 ? 'low' : hpPct < .6 ? 'mid' : ''}" style="width:${from * 100}%"></div><div class="txt"><b class="hpnow">${Math.max(0, p.hp)}</b> / ${p.maxhp} HP${p.armor ? ` · 🛡 ${p.armor}` : ''}</div>`);
   side.appendChild(bar);
   if (S.hpShown) S.hpShown[i] = hpPct;
   if (from !== hpPct) requestAnimationFrame(() => requestAnimationFrame(() => { const f = bar.querySelector('.fill'), gh = bar.querySelector('.ghost'); if (f) f.style.width = hpPct * 100 + '%'; if (gh) gh.style.width = hpPct * 100 + '%'; }));
@@ -477,7 +477,8 @@ function renderStage() {
     st.appendChild(sum);
     if (S.phase === 'over') {
       const r = S.result;
-      st.appendChild(el('div', 'banner', r === 0.5 ? 'Draw!' : `${r === 1 ? 'Player 1' : names(1)} wins!`));
+      st.appendChild(el('div', 'banner', r === 0.5 ? 'Draw!' : NET.on ? ((r === 1) === (NET.me === 0) ? 'You win!' : 'Your opponent wins!') : `${r === 1 ? 'Player 1' : names(1)} wins!`));
+      if (NET.on) { renderPostVote(st); S.revealMoves = null; return; }
       const row = el('div', 'row');
       const re = el('button', 'primary', 'Rematch'); re.onclick = () => act('rematch', {});
       const nc = el('button', '', 'New characters'); nc.onclick = () => act('repick', {});
@@ -510,6 +511,31 @@ function askInfo() {
   return { i, kind: 'yesno', msg, yes, no };
 }
 function render() { renderSide(0); renderSide(1); renderStage(); hpWatch(true); if (NET.on) NET.kick(); if (couch() && typeof COUCH !== 'undefined') COUCH.push(); }
+// Online, after a match: both players vote. Main menu goes at once (for both);
+// otherwise once both have voted, New characters beats Rematch.
+const POST_LABELS = { rematch: 'Rematch', repick: 'New characters', menu: 'Main menu' };
+function renderPostVote(st) {
+  const mine = S.post[NET.me], theirs = S.post[1 - NET.me];
+  const row = el('div', 'row postvote');
+  for (const v of ['rematch', 'repick', 'menu']) {
+    const b = el('button', (mine === v ? 'primary chosen' : '') + (theirs === v ? ' theirs' : ''), POST_LABELS[v] + (mine === v ? ' ✓' : ''));
+    b.onclick = () => postVote(v);
+    row.appendChild(b);
+  }
+  st.appendChild(row);
+  const info = el('div', 'postinfo');
+  info.innerHTML = `<div>You picked: <b>${mine ? POST_LABELS[mine] : '…'}</b></div><div>Your opponent picked: <b class="${theirs ? 'opick' : ''}">${theirs ? POST_LABELS[theirs] : 'still choosing…'}</b></div>`
+    + (mine && !theirs ? '<div class="info">Waiting for your opponent. You can still change your pick.</div>' : '')
+    + (mine && theirs ? '<div class="info">Starting…</div>' : '')
+    + '<div class="info">New characters wins over Rematch. Main menu ends the match for both players right away.</div>';
+  st.appendChild(info);
+}
+function postVote(v) {
+  if (S.phase !== 'over' || S.post[NET.me] === v) return;
+  if (v === 'menu') { NET.act('post', { i: NET.me, v }); NET.leaveSoon(); show('menu'); return; }
+  act('post', { i: NET.me, v });
+}
+
 // Play the clash animation once per turn.
 function revealAnim() { if (S.animTurn === S.game.turn) return ''; S.animTurn = S.game.turn; return ' anim'; }
 // Show damage / healing numbers and hit flashes whenever a character's HP changes.
@@ -556,6 +582,14 @@ const ACTS = {
     S.revealMoves = null; continueReveal();
   },
   rematch() { startBattle(); },
+  post({ i, v }) {
+    if (v === 'menu') {
+      if (i !== NET.me) { NET.leave(); show('menu'); NET.notice('Your opponent went back to the main menu.'); }
+      return;
+    }
+    S.post[i] = v; render();
+    if (S.post[0] && S.post[1] && NET.isHost()) NET.act(S.post.includes('repick') ? 'repick' : 'rematch', {});
+  },
   repick() { S.picks = [null, null]; if (couch()) return COUCH.lobby(); startSelect(0); },
 };
 function act(type, d) { if (NET.on) NET.act(type, d); else ACTS[type](d); }
