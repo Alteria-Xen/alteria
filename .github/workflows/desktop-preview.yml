@@ -1,0 +1,54 @@
+# Builds the Windows desktop preview (Electron) from the same game files as the website.
+# Pull requests: the .exe is attached to the workflow run (Actions tab > run > Artifacts).
+# main / manual run: the .exe is also published to the "Desktop preview" release.
+name: Desktop preview (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'pad.html', 'css/**', 'js/**', 'img/**', 'desktop/**', '.github/workflows/desktop-preview.yml']
+  pull_request:
+    paths: ['index.html', 'pad.html', 'css/**', 'js/**', 'img/**', 'desktop/**', '.github/workflows/desktop-preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run dist:win
+      - name: Rename exe
+        shell: bash
+        run: mv dist/*.exe dist/Alteria-Preview.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alteria-Preview-windows
+          path: desktop/dist/Alteria-Preview.exe
+          if-no-files-found: error
+      - name: Publish to the "Desktop preview" release
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Windows desktop preview built from commit ${GITHUB_SHA::7}. Download Alteria-Preview.exe and run it (no install). Windows may show a SmartScreen warning because the file isn't signed: click More info, then Run anyway. F11 or Alt+Enter toggles fullscreen."
+          # Recreate the release so its tag always points at this commit.
+          gh release delete desktop-preview --cleanup-tag --yes || true
+          gh release create desktop-preview --target "$GITHUB_SHA" --prerelease --title "Desktop preview" --notes "$notes"
+          gh release upload desktop-preview dist/Alteria-Preview.exe

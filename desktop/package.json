@@ -1,0 +1,46 @@
+{
+  "name": "alteria-desktop",
+  "productName": "Alteria",
+  "version": "0.1.0",
+  "description": "Alteria The Game, desktop preview",
+  "author": "Alteria-Xen",
+  "repository": "github:Alteria-Xen/alteria",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.alteria-xen.alteria",
+    "productName": "Alteria",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      {
+        "from": "..",
+        "to": "game",
+        "filter": [
+          "index.html",
+          "pad.html",
+          "css/**",
+          "js/**",
+          "img/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "Alteria-Preview-${version}.exe"
+    }
+  }
+}

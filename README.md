@@ -24,5 +24,11 @@ To play offline, open `index.html` in a browser (double-click works). Online pla
    Set `elem: "Ice"` to give a card the Ice element: its hits apply Frost automatically (handled in `Game.iceHit` in `js/engine.js`), no extra code needed.
 2. If it only has plain stats, you're done. Otherwise add a class in `js/chars.js` that overrides the hooks it needs (`on_win`, `temp_bonus`, `end_turn`, `choices`/`choose` for optional decisions, and so on) and register it in `CHAR_CLASSES` at the bottom.
 
+## Desktop preview (Windows)
+The `desktop/` folder wraps the same game files in an Electron window (no browser bars, F11 or Alt+Enter for fullscreen). Nothing in the website changes.
+- Download: the **Desktop preview** release at https://github.com/Alteria-Xen/alteria/releases/tag/desktop-preview has `Alteria-Preview.exe` (no install, just run it). It is rebuilt automatically by `.github/workflows/desktop-preview.yml` whenever the game changes on `main`, or by hand from the Actions tab (Run workflow).
+- Windows SmartScreen may warn because the file isn't signed: click More info, then Run anyway.
+- To run it from the repo instead: `cd desktop && npm install && npm start`.
+
 ## Publishing updates
 The public site is GitHub Pages from the `main` branch of https://github.com/Alteria-Xen/alteria. Any change pushed to `main` goes live within a minute or two. After changing the game, copy the changed files into the repo and push (the project's `game/` folder is the same layout as the repo).
