@@ -22,14 +22,14 @@
 
   // ------------------------------------------------------------ card pictures
   function cardImg(id, skin) {
-    const c = CARDS[id] || {}, alt = skin && SKINS[id];
+    const c = CARDS[id] || {}, alt = skinArt(id, skin);
     const img = alt ? alt.img : c.img;
     if (img) { const i = el('img', 'cimg'); i.src = `img/${img}.jpg`; i.alt = alt ? alt.name : c.name || ''; i.loading = 'lazy'; return i; }
     const g = el('div', 'cimg gen');
     g.innerHTML = `<div class="gname">${esc(c.name || id)}</div><div class="gcls">${esc(c.cls || '')}</div><div class="gstats">❤ ${c.hp ?? '—'} · ✊${c.R ?? '—'} ✋${c.P ?? '—'} ✌️${c.S ?? '—'}</div>`;
     return g;
   }
-  const cardName = (id, skin) => (skin && SKINS[id] ? SKINS[id].name : (CARDS[id] || {}).name || id);
+  const cardName = (id, skin) => (skinArt(id, skin) || CARDS[id] || {}).name || id;
   function zoom(id, skin) { const z = $('#pzoom'); z.innerHTML = ''; z.appendChild(cardImg(id, skin)); z.classList.add('on'); }
   $('#pzoom').onclick = () => $('#pzoom').classList.remove('on');
 
@@ -140,13 +140,14 @@
 
   function openCard(id, skin) {
     const b = $('#sheetBody'); b.innerHTML = '';
-    const c = CARDS[id], alt = SKINS[id];
+    const c = CARDS[id];
+    skin = skinNum(id, skin);
     b.appendChild(el('h3', '', esc(cardName(id, skin))));
-    if (alt) {
+    const choices = skinChoices(id);
+    if (choices.length) {
       const r = el('div', 'skinrow');
-      const b1 = el('button', 'pbtn small' + (skin ? '' : ' on'), 'Standard art'), b2 = el('button', 'pbtn small' + (skin ? ' on' : ''), 'Alt: ' + esc(alt.name));
-      b1.onclick = () => openCard(id, false); b2.onclick = () => openCard(id, true);
-      r.append(b1, b2); b.appendChild(r);
+      for (const ch of choices) { const bt = el('button', 'pbtn small' + (skin === ch.k ? ' on' : ''), esc(ch.k === 1 ? 'Alt: ' + ch.art.name : ch.label)); bt.onclick = () => openCard(id, ch.k); r.append(bt); }
+      b.appendChild(r);
     }
     const im = cardImg(id, skin); im.classList.add('big'); b.appendChild(im);
     const stats = [`${esc(c.cls)}${c.elem ? ' · ' + esc(c.elem) : ''}`, `❤ ${c.hp ?? '—'}${c.armor ? ` 🛡 ${c.armor}` : ''}`, `✊ ${c.R ?? '—'} ✋ ${c.P ?? '—'} ✌️ ${c.S ?? '—'}`];
@@ -155,7 +156,7 @@
     const row = el('div', 'sheetbtns');
     const back = el('button', 'pbtn', 'Back'); back.onclick = closeSheet;
     const pick = el('button', 'pbtn primary', 'Pick ' + esc(cardName(id, skin)));
-    pick.onclick = () => { closeSheet(); cmd('pick', { id, skin: !!(skin && alt) }); };
+    pick.onclick = () => { closeSheet(); cmd('pick', { id, skin }); };
     row.append(back, pick); b.appendChild(row);
     $('#sheet').classList.add('on'); b.scrollTop = 0;
   }
