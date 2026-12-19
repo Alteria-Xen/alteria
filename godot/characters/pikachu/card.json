@@ -1,0 +1,20 @@
+{
+	"name": "Pikachu",
+	"class": "Speed",
+	"element": "Lightning",
+	"hp": 110,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 10,
+	"P": 35,
+	"S": 20,
+	"text": "Volt Tackle: after dealing damage or dodging, your next attack +10; a boosted Rock inflicts 2 Paralysis, a boosted Scissors 1.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Kira",
+			"art": "alt.jpg"
+		}
+	]
+}

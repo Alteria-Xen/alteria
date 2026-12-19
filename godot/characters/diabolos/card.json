@@ -1,0 +1,23 @@
+{
+	"name": "Diabolos",
+	"class": "Power",
+	"element": null,
+	"hp": 100,
+	"block": 2,
+	"R": 15,
+	"P": 35,
+	"S": 20,
+	"text": "Demons Favor: can't block in the first 3 turns. After a successful block you may negate the opponent's abilities for the rest of the game, but your damage drops to R10 / P15 / S5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Abyzoth",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Abyzoth",
+			"art": "alt2.jpg",
+			"label": "Abyzoth full art"
+		}
+	]
+}

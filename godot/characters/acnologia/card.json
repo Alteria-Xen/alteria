@@ -1,0 +1,18 @@
+{
+	"name": "Acnologia",
+	"class": "Power",
+	"element": "Dark",
+	"hp": 100,
+	"block": 2,
+	"R": 40,
+	"P": 20,
+	"S": 30,
+	"text": "Separated Body: after the first 5 turns, take 5 damage at the end of every turn. Time Manipulation: a successful block undoes all damage from the previous turn (both sides), then you take 5; the block also inflicts 2 turns Blacken.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Ouroboros",
+			"art": "alt.jpg"
+		}
+	]
+}

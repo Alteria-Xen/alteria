@@ -1,0 +1,23 @@
+{
+	"name": "Godcat Destroyer",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": 110,
+	"block": 4,
+	"R": 60,
+	"P": 15,
+	"S": 10,
+	"text": "Destruction Machinery: Rock has a 2-turn cooldown; Paper wins inflict 2 Blacken; playing Scissors gains 1 Dark Orb. Wrath: Paper +5 per orb, Scissors +5 per 2 orbs; max 5 orbs, a 6th resets to 0.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Nox",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Nox",
+			"art": "alt2.jpg",
+			"label": "Nox full art"
+		}
+	]
+}

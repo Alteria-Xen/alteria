@@ -1,0 +1,20 @@
+{
+	"name": "GR-74 Jack",
+	"class": "Speed",
+	"element": null,
+	"hp": 80,
+	"dodge": {
+		"cd": 4
+	},
+	"R": 10,
+	"P": 15,
+	"S": 25,
+	"text": "Blink: guaranteed dodges on a 4-turn cooldown. After a dodge, Rock/Paper +5 and Scissors +20 for 2 turns.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "CN-47",
+			"art": "alt.jpg"
+		}
+	]
+}

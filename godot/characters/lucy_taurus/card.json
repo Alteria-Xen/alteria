@@ -1,0 +1,19 @@
+{
+	"name": "Lucy: Taurus",
+	"class": "Spirit",
+	"element": null,
+	"hp": 120,
+	"block": 2,
+	"R": 35,
+	"P": 5,
+	"S": 10,
+	"form": true,
+	"text": "Rampage: at 50 HP or less, damage +15.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana: Minotaur",
+			"art": "alt.jpg"
+		}
+	]
+}

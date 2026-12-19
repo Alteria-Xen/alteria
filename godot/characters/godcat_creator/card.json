@@ -1,0 +1,23 @@
+{
+	"name": "Godcat Creator",
+	"class": "Technical",
+	"element": "Holy",
+	"hp": 100,
+	"block": 3,
+	"R": 10,
+	"P": 40,
+	"S": 10,
+	"text": "Creation Machinery: every Rock you play gains 10 armor (max 30); Paper has a 2-turn cooldown; a winning Scissors gives yourself 2 turns Holy. Blue Crystal: +10 damage for 1 turn after blocking; blocking while Holy reduces all your cooldowns by 1, including block.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Lux",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Lux",
+			"art": "alt2.jpg",
+			"label": "Lux full art"
+		}
+	]
+}

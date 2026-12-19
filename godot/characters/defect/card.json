@@ -1,0 +1,18 @@
+{
+	"name": "Defect",
+	"class": "Technical",
+	"element": null,
+	"hp": 90,
+	"block": 3,
+	"R": 10,
+	"P": 5,
+	"S": 0,
+	"text": "Orb Walker: winning with Rock/Paper/Scissors slots a dark/frost/lightning orb (max 3). Orbs trigger at turn end: cleanse 1 status / -5 next damage / 5 damage. Three of a kind trigger double and inflict 2 Blacken / 2 Frost / 2 Paralysis, then you lose 2 orbs (Frost from this never goes above 2).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Artifact D-21",
+			"art": "alt.jpg"
+		}
+	]
+}

@@ -1,0 +1,18 @@
+{
+	"name": "Himiko Toga",
+	"class": "Technical",
+	"element": null,
+	"hp": 110,
+	"block": 3,
+	"R": 15,
+	"P": 15,
+	"S": 20,
+	"text": "Blood Draw: a successful block and every attack that deals damage fill 1 blood vial (max 3); a Scissors hit also heals 5. Transform: the turn after the 3rd vial fills, become a full copy of the opponent's current card (stats, ability, block, dodge) with 20 temporary HP. All damage hits the temporary HP first; when it breaks, turn back into Toga with 0 vials.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Morwenna",
+			"art": "alt.jpg"
+		}
+	]
+}

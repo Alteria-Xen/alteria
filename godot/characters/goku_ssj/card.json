@@ -1,0 +1,19 @@
+{
+	"name": "Goku SSJ",
+	"class": "Power",
+	"element": null,
+	"hp": null,
+	"block": 1,
+	"R": 60,
+	"P": 30,
+	"S": 40,
+	"form": true,
+	"text": "Stamina Depletion: take 10 damage every time you attack.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Dark Gzarnok",
+			"art": "alt.jpg"
+		}
+	]
+}

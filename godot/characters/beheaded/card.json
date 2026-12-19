@@ -1,0 +1,13 @@
+{
+	"name": "Beheaded",
+	"class": "Technical",
+	"element": null,
+	"hp": 100,
+	"block": 4,
+	"R": 10,
+	"P": 10,
+	"S": 10,
+	"hidden": true,
+	"text": "Boss Stem Cells: before the match add up to 4 cells (+100 gold per turn each, +10 damage taken from attacks each). Gold Collect: +100 gold each turn, +100 for dealing damage or blocking. Weapon Shop: buy and swap to a weapon card at the start of a turn.",
+	"art": "art.jpg"
+}

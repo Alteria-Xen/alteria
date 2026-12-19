@@ -1,0 +1,12 @@
+{
+	"name": "Beheaded: Light Sword",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 3,
+	"R": 20,
+	"P": 30,
+	"S": 15,
+	"form": true,
+	"text": "Critical Mark: blocking marks the opponent; at 3 marks they take +10 from your attacks until they deal damage. Wave of Denial. Adrenaline."
+}

@@ -1,0 +1,28 @@
+{
+	"name": "Alfaune",
+	"class": "Technical",
+	"element": "Poison",
+	"hp": 140,
+	"block": 5,
+	"R": 5,
+	"P": 10,
+	"S": 5,
+	"text": "Cursed Roots: after dealing damage, curse one enemy attack for 1 turn (25 damage if they use it). Without an active curse, Scissors draws inflict 1 Poison. Strangle: a successful block disables one enemy attack for 3 turns.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Alfaune",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Alfaune",
+			"art": "alt2.jpg",
+			"label": "Autumn"
+		},
+		{
+			"name": "Alfaune",
+			"art": "alt3.jpg",
+			"label": "Blossom (full art)"
+		}
+	]
+}

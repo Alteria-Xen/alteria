@@ -1,0 +1,15 @@
+{
+	"name": "Sung Jinwoo",
+	"class": "Speed",
+	"element": null,
+	"hp": 10,
+	"dodge": {
+		"chance": 0.05
+	},
+	"R": 0,
+	"P": 5,
+	"S": 5,
+	"hidden": true,
+	"text": "Mankind's Weakest: a successful dodge deals 5. The System (can't be negated): at 0 HP you may switch to Shadow Monarch.",
+	"art": "art.jpg"
+}

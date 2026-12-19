@@ -1,0 +1,18 @@
+{
+	"name": "Nemesis",
+	"class": "Technical",
+	"element": "Fire",
+	"hp": 120,
+	"block": 3,
+	"R": 10,
+	"P": 20,
+	"S": 15,
+	"text": "Burning Pressure: Rock beats Block and inflicts 2 Burn; a Paper draw deals 5; Scissors into a block heals 10 and resets the opponent's block cooldown. Flame Boulder: after you block, your next block deals 20 on success (lost if the opponent blocks).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Nemesis",
+			"art": "alt.jpg"
+		}
+	]
+}

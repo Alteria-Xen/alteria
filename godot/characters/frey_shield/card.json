@@ -1,0 +1,19 @@
+{
+	"name": "Frey (Shield)",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 2,
+	"R": 10,
+	"P": 20,
+	"S": 5,
+	"form": true,
+	"text": "Weapon Swap. Fortitude: survive lethal damage at 5 HP. When leaving Shield, either keep Fortitude or reduce the new weapon's block cooldown by 1.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Frey (Shield)",
+			"art": "alt.jpg"
+		}
+	]
+}

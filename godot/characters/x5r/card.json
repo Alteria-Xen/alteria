@@ -1,0 +1,20 @@
+{
+	"name": "X-5R",
+	"class": "Speed",
+	"element": null,
+	"hp": 100,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 30,
+	"P": 20,
+	"S": 10,
+	"text": "Hybrid Theory: each successful dodge gives all damage +5 but costs you 5 HP.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "X-5R",
+			"art": "alt.jpg"
+		}
+	]
+}

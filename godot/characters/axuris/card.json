@@ -1,0 +1,24 @@
+{
+	"name": "Axuris",
+	"class": "Power",
+	"element": "Poison",
+	"hp": 75,
+	"armor": 20,
+	"block": 2,
+	"R": 15,
+	"P": 10,
+	"S": 30,
+	"text": "Poison Cloak: when a basic attack removes your armor, the attacker gains 1 Poison; regenerate 5 armor every 5 turns (max 20). Poison Absorption: while the opponent is Poisoned, Rock/Paper +5 and Scissors +10; dealing damage removes 1 stack; Scissors into a block stops the block from removing a stack.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Axuris",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Axuris",
+			"art": "alt2.jpg",
+			"label": "Full art"
+		}
+	]
+}

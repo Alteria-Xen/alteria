@@ -1,0 +1,24 @@
+{
+	"name": "Shagaru Magala",
+	"class": "Technical",
+	"element": "Multi",
+	"hp": 100,
+	"block": 2,
+	"R": 35,
+	"P": 15,
+	"S": 25,
+	"form": true,
+	"text": "Heaven's Wheel (can't be negated): after 3 turns environments are disabled; after 5, +5 damage; after 8, the opponent can't block; after 10, every attack deals exactly 50 for one turn (25 if dodged), then the cycle repeats.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Jin Tiamat",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Jin Tiamat",
+			"art": "alt2.jpg",
+			"label": "Full art"
+		}
+	]
+}

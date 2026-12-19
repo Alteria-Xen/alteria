@@ -1,0 +1,18 @@
+{
+	"name": "Megaman",
+	"class": "Technical",
+	"element": null,
+	"hp": 100,
+	"block": 2,
+	"R": 35,
+	"P": 20,
+	"S": 15,
+	"text": "Weapon Copy System: single match: 3 random abilities; tournament: the abilities of opponents you beat. Toggle one per turn; while one is active your damage is R25 / P15 / S10.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Mirror Mimic",
+			"art": "alt.jpg"
+		}
+	]
+}

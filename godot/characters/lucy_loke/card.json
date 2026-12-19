@@ -1,0 +1,19 @@
+{
+	"name": "Lucy: Loke",
+	"class": "Spirit",
+	"element": null,
+	"hp": 175,
+	"block": 2,
+	"R": 10,
+	"P": 10,
+	"S": 10,
+	"form": true,
+	"text": "Lion Light: at 100 HP or less, damage +5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana: Lion",
+			"art": "alt.jpg"
+		}
+	]
+}

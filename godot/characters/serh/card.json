@@ -1,0 +1,18 @@
+{
+	"name": "Serh",
+	"class": "Standard",
+	"element": null,
+	"hp": 130,
+	"block": 2,
+	"R": 15,
+	"P": 15,
+	"S": 25,
+	"text": "Soul Extraction: Scissors hits heal 10; losing with Scissors makes you take 5 more.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Selthia",
+			"art": "alt.jpg"
+		}
+	]
+}

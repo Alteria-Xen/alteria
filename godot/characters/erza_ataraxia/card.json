@@ -1,0 +1,19 @@
+{
+	"name": "Erza: Ataraxia",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 2,
+	"R": 15,
+	"P": 30,
+	"S": 10,
+	"form": true,
+	"text": "Requip on block. Ataraxia: a successful block gives all damage +10; taking damage gives -10 (not below base). Resets on Requip.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evelyne: Shield",
+			"art": "alt.jpg"
+		}
+	]
+}

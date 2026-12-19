@@ -1,0 +1,19 @@
+{
+	"name": "Erza: Heaven's Wheel",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 2,
+	"R": 20,
+	"P": 20,
+	"S": 20,
+	"form": true,
+	"text": "Requip on block. Heaven's Wheel: when the opponent repeats last turn's attack, all your damage +10, max twice (resets on Requip).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evelyne: Speed",
+			"art": "alt.jpg"
+		}
+	]
+}

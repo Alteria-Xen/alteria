@@ -1,0 +1,19 @@
+{
+	"name": "Erza: Clear Heart",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": null,
+	"R": 15,
+	"P": 5,
+	"S": 40,
+	"form": true,
+	"text": "Requip on a draw. Clear Heart: at 50 HP or less, Scissors +20 and Rock +10.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evelyne: Desire",
+			"art": "alt.jpg"
+		}
+	]
+}

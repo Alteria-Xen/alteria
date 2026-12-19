@@ -1,0 +1,20 @@
+{
+	"name": "Spyro",
+	"class": "Speed",
+	"element": null,
+	"hp": 100,
+	"dodge": {
+		"count": 3
+	},
+	"R": 15,
+	"P": 10,
+	"S": 20,
+	"text": "Charge Attack (horns gesture): beats Rock and Block for 20, loses to Paper and Scissors. Super Charge: 3 guaranteed dodges; after a dodge Scissors and Charge +10 for 3 turns and Charge ignores dodges.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Sapphirix",
+			"art": "alt.jpg"
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"name": "Beheaded: Abyssal Trident",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 3,
+	"R": 35,
+	"P": 20,
+	"S": 25,
+	"form": true,
+	"text": "Charge: after dealing damage, next attack +20 (but +20 taken if it loses). Tainted Flask: after a block, heal 15 if you deal damage next turn. Adrenaline: after a block, +10 damage next turn."
+}

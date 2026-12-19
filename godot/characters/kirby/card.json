@@ -1,0 +1,18 @@
+{
+	"name": "Kirby",
+	"class": "Standard",
+	"element": null,
+	"hp": 130,
+	"block": 2,
+	"R": 15,
+	"P": 20,
+	"S": 10,
+	"text": "Copy Ability (claw gesture): beats Paper and Scissors, loses to Rock, blockable. A win deals no damage but copies the opponent's abilities until you take damage. 2-turn cooldown.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Alluring Slime",
+			"art": "alt.jpg"
+		}
+	]
+}

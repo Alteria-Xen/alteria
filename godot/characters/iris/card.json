@@ -1,0 +1,18 @@
+{
+	"name": "Iris",
+	"class": "Power",
+	"element": "Holy",
+	"hp": 125,
+	"block": 3,
+	"R": 15,
+	"P": 30,
+	"S": 25,
+	"text": "Godly Light: a successful block gives Paper +10 next turn. Aura of Divinity: dealing damage inflicts 1 turn Holy on the opponent (2 with Paper).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Iris",
+			"art": "alt.jpg"
+		}
+	]
+}

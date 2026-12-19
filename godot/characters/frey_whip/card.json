@@ -1,0 +1,21 @@
+{
+	"name": "Frey (Whip)",
+	"class": "Speed",
+	"element": "Fire",
+	"hp": null,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 5,
+	"P": 5,
+	"S": 15,
+	"form": true,
+	"text": "Weapon Swap. Flame Bind: Paper hits inflict 1 Burn; a successful dodge inflicts 2 Burn. Blooddrinker: Rock hits heal 10.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Frey (Whip)",
+			"art": "alt.jpg"
+		}
+	]
+}

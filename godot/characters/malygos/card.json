@@ -1,0 +1,23 @@
+{
+	"name": "Malygos",
+	"class": "Technical",
+	"element": "Multi",
+	"hp": 125,
+	"block": 3,
+	"R": 5,
+	"P": 10,
+	"S": 20,
+	"text": "Crystal Growth: +1 crystal each round you don't block; playing Rock gives 1 extra crystal; Scissors costs 1 crystal, so it can't be played with 0 (never on turn 1). Spend crystals on the Upgrade List. Can't be negated.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Malygos",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Malygos",
+			"art": "alt2.jpg",
+			"label": "Full art"
+		}
+	]
+}

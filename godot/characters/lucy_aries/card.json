@@ -1,0 +1,19 @@
+{
+	"name": "Lucy: Aries",
+	"class": "Spirit",
+	"element": null,
+	"hp": 110,
+	"block": 4,
+	"R": 15,
+	"P": 15,
+	"S": 15,
+	"form": true,
+	"text": "Wool Wall: a successful block doubles your damage for the next 2 turns.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana: Satyr",
+			"art": "alt.jpg"
+		}
+	]
+}

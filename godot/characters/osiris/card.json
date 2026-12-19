@@ -1,0 +1,18 @@
+{
+	"name": "Osiris",
+	"class": "Standard",
+	"element": null,
+	"hp": 100,
+	"block": 4,
+	"R": 20,
+	"P": 15,
+	"S": 25,
+	"text": "Counter (halt gesture): block all incoming damage and reflect it. Recharges only when you use your normal block. If the opponent blocks your Counter, you take 25.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Osiris",
+			"art": "alt.jpg"
+		}
+	]
+}

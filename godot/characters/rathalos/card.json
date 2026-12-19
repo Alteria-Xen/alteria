@@ -1,0 +1,23 @@
+{
+	"name": "Dreadking Rathalos",
+	"class": "Power",
+	"element": "Fire",
+	"hp": 100,
+	"block": 2,
+	"R": 50,
+	"P": 40,
+	"S": 10,
+	"text": "Uncontrollable Rage: after blocking or taking damage, Paper deals only 5 next turn (and inflicts 2 Burn); after dealing damage, Rock deals only 20 next turn (and inflicts 1 Burn).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Wrathan",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Wrathan",
+			"art": "alt2.jpg",
+			"label": "Wrathan full art"
+		}
+	]
+}

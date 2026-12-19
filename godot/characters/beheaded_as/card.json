@@ -1,0 +1,13 @@
+{
+	"name": "Beheaded: Assault Shield",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"armor": 30,
+	"block": 3,
+	"R": 10,
+	"P": 20,
+	"S": 10,
+	"form": true,
+	"text": "Shield Bash: a successful block deals 10. Tainted Flask (heal 5)."
+}
