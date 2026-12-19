@@ -152,6 +152,15 @@ func ability_field(k: String, default = null):
 	return carry.get(k, default)
 
 
+## Sets a field of the current abilities (outermost layer that has it), or remembers it for later forms.
+func set_field(k: String, v) -> void:
+	for a in beh.layers():
+		if k in _vars_of(a):
+			a.set(k, v)
+			return
+	carry[k] = v
+
+
 func setup() -> void:
 	beh.init()
 

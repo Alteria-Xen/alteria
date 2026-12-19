@@ -22,7 +22,8 @@ const ctx = { console };
 vm.createContext(ctx);
 for (const f of ['cards.js', 'skins.js', 'engine.js', 'chars.js']) vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
 vm.runInContext(`SOLVER_ITERS = ${iters}; this.api = { Game, BASIC, CARDS, M: Math };`, ctx);
-if (process.env.NOABIL) vm.runInContext('for (const k in CHAR_CLASSES) delete CHAR_CLASSES[k];', ctx);
+// The Godot version builds Megaman's random ability pool in card order; use the same order here.
+vm.runInContext('{ const o = { ...CHAR_CLASSES }; for (const k in CHAR_CLASSES) delete CHAR_CLASSES[k]; for (const id of Object.keys(CARDS)) if (o[id]) CHAR_CLASSES[id] = o[id]; }', ctx);
 const { Game, BASIC, M } = ctx.api;
 
 const out = [];
