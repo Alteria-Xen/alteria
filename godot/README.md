@@ -5,8 +5,8 @@ which keeps working until the switch.
 
 ## Playing it
 
-Open this folder in Godot 4.8 and press Play (F5), or grab the Windows build: every push that
-touches `godot/` builds `Alteria.exe` on GitHub (Actions tab, "Godot Windows build", then the
+Open this folder in Godot 4.8 and press Play (F5), or grab the Windows build: every pull request
+and every change on main that touches `godot/` builds `Alteria.exe` on GitHub (Actions tab, "Godot Windows build", then the
 `Alteria-windows` download at the bottom of the run). The zip holds a single `Alteria.exe`.
 
 Modes: two players on one keyboard (P1 `A S D F` plus `1`-`6`, P2 `J K L ;` plus `7`-`=`,

@@ -1,9 +1,11 @@
 # Builds the Godot version of Alteria for Windows and attaches the zip to the run
-# (Actions tab -> the run -> Artifacts -> Alteria-windows).
+# (Actions tab -> the run -> Artifacts -> Alteria-windows). Runs on pull requests, on main,
+# and by hand (Run workflow).
 name: Godot Windows build
 
 on:
   push:
+    branches: [main]
     paths: ["godot/**", ".github/workflows/godot-windows.yml"]
   pull_request:
     paths: ["godot/**", ".github/workflows/godot-windows.yml"]
