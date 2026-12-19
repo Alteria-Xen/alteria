@@ -14,13 +14,13 @@ const SKINS = {
   "chronos": {"name": "Chronos", "img": "alt-chronos"},
   "codescar": {"name": "Code Scar", "img": "alt-codescar"},
   "darkrai": {"name": "Weeping Blight", "img": "alt-darkrai"},
-  "defect": {"name": "Defect", "img": "alt-defect"},
+  "defect": {"name": "Artifact D-21", "img": "alt-defect"},
   "destroyah": {"name": "Destroyah", "img": "alt-destroyah"},
-  "diabolos": {"name": "Diabolos", "img": "alt-diabolos"},
+  "diabolos": {"name": "Abyzoth", "img": "alt-diabolos"},
   "rathalos": {"name": "Wrathan", "img": "alt-rathalos"},
   "erza": {"name": "Evelyne", "img": "alt-erza"},
   "erza_wheel": {"name": "Evelyne: Speed", "img": "alt-erza_wheel"},
-  "erza_ataraxia": {"name": "Evelyne: Armor", "img": "alt-erza_ataraxia"},
+  "erza_ataraxia": {"name": "Evelyne: Shield", "img": "alt-erza_ataraxia"},
   "erza_clearheart": {"name": "Evelyne: Desire", "img": "alt-erza_clearheart"},
   "frey_sword": {"name": "Frey (Sword)", "img": "alt-frey_sword"},
   "frey_shield": {"name": "Frey (Shield)", "img": "alt-frey_shield"},
@@ -77,4 +77,42 @@ const SKINS = {
   "zelda": {"name": "Zaerya", "img": "alt-zelda"},
   "zenitsu": {"name": "Code Thunderclap", "img": "alt-zenitsu"},
   "nyxara": {"name": "Nyxara", "img": "alt-nyxara"},
+  "toga": {"name": "Morwenna", "img": "alt-toga"},
 };
+
+// More art choices on top of the alt art. Card id -> list; the first entry is art choice 2, the next 3, and so on.
+// label is the button text on the select screen. Like SKINS, they change only the name and picture.
+// A form with no entry of its own at that number shows its alt art (Ina Tiamat's forms, for example).
+const EXTRA_SKINS = {
+  "alfaune": [{"name": "Alfaune", "img": "fa-alfaune", "label": "Autumn"}, {"name": "Alfaune", "img": "fa2-alfaune", "label": "Blossom (full art)"}],
+  "axuris": [{"name": "Axuris", "img": "fa-axuris", "label": "Full art"}],
+  "chronos": [{"name": "Chronos", "img": "fa-chronos", "label": "Full art"}],
+  "diabolos": [{"name": "Abyzoth", "img": "fa-diabolos", "label": "Abyzoth full art"}],
+  "godcat_creator": [{"name": "Lux", "img": "fa-godcat_creator", "label": "Lux full art"}],
+  "godcat_destroyer": [{"name": "Nox", "img": "fa-godcat_destroyer", "label": "Nox full art"}],
+  "legard": [{"name": "Lagoon", "img": "fa-legard", "label": "Lagoon full art"}],
+  "magala": [{"name": "Ina Tiamat", "img": "alt-magala", "label": "Ina Tiamat, Jin full art"}],
+  "magala_shagaru": [{"name": "Jin Tiamat", "img": "fa-magala_shagaru", "label": "Full art"}],
+  "malygos": [{"name": "Malygos", "img": "fa-malygos", "label": "Full art"}],
+  "nyxara": [{"name": "Nyxara", "img": "fa-nyxara", "label": "Full art"}],
+  "rathalos": [{"name": "Wrathan", "img": "fa-rathalos", "label": "Wrathan full art"}],
+};
+// skin: 0 / false = standard art, 1 / true = SKINS, 2+ = EXTRA_SKINS. Returns {name, img} or null for standard.
+function skinArt(id, skin) {
+  const k = skin === true ? 1 : (+skin || 0);
+  if (k <= 0) return null;
+  if (k >= 2) { const x = EXTRA_SKINS[id]; if (x && x[k - 2]) return x[k - 2]; }
+  return SKINS[id] || null;
+}
+// The art choices a card offers on the select screen: [{k, label, art}], k = skin number.
+function skinChoices(id) {
+  if (!SKINS[id]) return [];
+  return [{ k: 0, label: 'Standard art', art: null }, { k: 1, label: 'Alt art: ' + SKINS[id].name, art: SKINS[id] }]
+    .concat((EXTRA_SKINS[id] || []).map((a, i) => ({ k: i + 2, label: a.label || a.name, art: a })));
+}
+// Clamp a skin number from the network or a phone to one this card has.
+function skinNum(id, skin) {
+  const k = skin === true ? 1 : (+skin || 0);
+  if (k <= 0 || !SKINS[id]) return 0;
+  return k === 1 || (EXTRA_SKINS[id] && EXTRA_SKINS[id][k - 2]) ? k : 0;
+}

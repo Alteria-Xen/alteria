@@ -73,7 +73,7 @@ class Char {
     this._force = false;
   }
   get card() { return CARDS[this.cardId]; }
-  get NAME() { const alt = this.skin && typeof SKINS !== 'undefined' && SKINS[this.cardId]; return alt ? alt.name : this.card.name; }
+  get NAME() { const alt = this.skin && typeof skinArt !== 'undefined' && skinArt(this.cardId, this.skin); return alt ? alt.name : this.card.name; }
   get CLS() { return this.card.cls; }
   get ELEM() { return this._elem !== undefined ? this._elem : this.card.elem; }
   get opp() { return this._opp; }
@@ -245,7 +245,7 @@ class Game {
     this.onLog = onLog || (() => {});
     this.logs = [];
     this.a = makeChar(idA, this, autoA); this.b = makeChar(idB, this, autoB);
-    this.a.skin = !!skins[0]; this.b.skin = !!skins[1];
+    this.a.skin = skins[0] === true ? 1 : (+skins[0] || 0); this.b.skin = skins[1] === true ? 1 : (+skins[1] || 0);
     this.a.pname = 'P1'; this.b.pname = 'P2';
     this.a._opp = this.b; this.b._opp = this.a;
     this.a.setup(); this.b.setup();
@@ -534,6 +534,15 @@ class Game {
     L.frost_stacks = (L.frost_stacks || 0) + 1;
     this.log(`${L.label}: Frost ${L.frost_stacks}/3 (from ${moveName(W, m)})`, 'status');
     if (L.frost_stacks === 2) L.frostbite = 3;
+  }
+  // Frost from an ability (not the Ice element's once-per-attack Frost): add n stacks, never above cap (max 3).
+  addFrost(L, n, cap = 3, why = '') {
+    if (L.dead || L.STATUS_IMMUNE) return;
+    const cur = L.frost_stacks || 0, next = Math.max(cur, Math.min(cap, 3, cur + n));
+    if (next === cur) return;
+    L.frost_stacks = next;
+    this.log(`${L.label}: Frost ${next}/3${why ? ` (${why})` : ''}`, 'status');
+    if (cur < 2 && next >= 2) L.frostbite = 3;
   }
   end_of_turn() {
     for (const p of [this.a, this.b]) {

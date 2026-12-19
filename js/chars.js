@@ -419,8 +419,10 @@ class Defect extends Char {
       else this.g.damage(this.opp, 5 * mult, 'ability', this);
     }
     if (triple) {
-      const [st, n] = { dark: ['blacken', 2], frost: ['soak', 2], light: ['para', 2] }[this.orbs[0]];
-      this.opp.inflict(st, n); this.orbs = this.orbs.slice(0, 1);
+      const [st, n] = { dark: ['blacken', 2], frost: ['frost', 2], light: ['para', 2] }[this.orbs[0]];
+      if (st === 'frost') this.g.addFrost(this.opp, n, 2, 'three Frost orbs');   // Frost from this never goes above 2
+      else this.opp.inflict(st, n);
+      this.orbs = this.orbs.slice(0, 1);
     }
   }
   bonus_value(x, ox, outcome) { return outcome === 'hit' && x === 'S' ? 15 / this.opp.hp_eff() : outcome === 'hit' && x === 'P' ? 5 / this.opp.hp_eff() : 0; }
@@ -593,11 +595,13 @@ class GodcatDestroyer extends Char {
   init() { this.rcd = 0; this.orbs = 0; }
   moves() { return super.moves().filter(m => !(m === 'R' && this.rcd > 0)); }
   temp_bonus(m) { if (!this.ab()) return 0; if (m === 'P') return 5 * this.orbs; if (m === 'S') return 5 * Math.floor(this.orbs / 2); return 0; }
-  on_attack_used(m) { if (m === 'R' && this.ab()) this.rcd = 3; }
-  on_win(m, dealt, om) {
+  on_attack_used(m) {
     if (!this.ab()) return;
-    if (m === 'P') this.opp.inflict('blacken', 2);
+    if (m === 'R') this.rcd = 3;
     if (m === 'S') { this.orbs = this.orbs >= 5 ? 0 : this.orbs + 1; this.g.log(`${this.label}: Dark Orbs ${this.orbs}`, 'status'); }
+  }
+  on_win(m, dealt, om) {
+    if (this.ab() && m === 'P') this.opp.inflict('blacken', 2);
   }
   end_turn() { if (this.rcd > 0) this.rcd -= 1; }
   info() { return [`Dark Orbs: ${this.orbs}/5`, this.rcd ? `Rock cooldown: ${this.rcd}` : 'Rock ready']; }
@@ -654,7 +658,9 @@ class Grezhul extends Char {
 }
 
 const PAIR_NAMES = ['RR', 'PP', 'SS', 'RP', 'RS', 'PS'];
-const AURAS = { R20: { R: 20, P: 0, S: 0 }, P20: { R: 0, P: 20, S: 0 }, S20: { R: 0, P: 0, S: 20 }, RP: { R: 10, P: 10, S: 0 }, RS: { R: 10, P: 0, S: 10 }, PS: { R: 0, P: 10, S: 10 } };
+// Menacing Aura: every way to spread +20 over Rock/Paper/Scissors in steps of 5 (key like "R10P5S5")
+const AURAS = {};
+for (let r = 0; r <= 20; r += 5) for (let p = 0; p <= 20 - r; p += 5) AURAS[`R${r}P${p}S${20 - r - p}`] = { R: r, P: p, S: 20 - r - p };
 class Hantengu extends Char {
   init() { this.aura_cd = 0; this.bonus = { R: 20, P: 0, S: 0 }; }
   place() {
@@ -676,8 +682,11 @@ class Hantengu extends Char {
       .map(([k, v]) => C(k, `Aura: ${BASIC.filter(m => v[m]).map(m => `+${v[m]} ${MOVE_NAMES[m]}`).join(', ')}`));
   }
   choose(k) { this.bonus = { ...AURAS[k] }; if (this.cur_turn > 1) this.aura_cd = 3; this.g.log(`${this.label} redistributes Menacing Aura`, 'status'); }
+  // Manifestation: one hand or two hands, the player's choice
   moves() {
-    const ms = this.ab() ? PAIR_NAMES.filter(p => [...p].every(h => (this.disabled[h] || 0) <= 0)) : BASIC.slice();
+    const ms = BASIC.filter(h => (this.disabled[h] || 0) <= 0);
+    if (!ms.length) ms.push('R');
+    if (this.ab()) ms.push(...PAIR_NAMES.filter(p => [...p].every(h => (this.disabled[h] || 0) <= 0)));
     if (this.can_block()) ms.push('B');
     return ms;
   }
@@ -954,6 +963,8 @@ class Malygos extends Char {
   init() { this.cr = 0; this.blocked_turn = false; this.cd_bought = false; this.boughtR = false; this.bought = new Set(); this.guard = 0; this.shield = false; }
   on_block_used() { this.blocked_turn = true; }
   on_attack_used(m) { if (m === 'R') this.cr += 1; if (m === 'S') this.cr = Math.max(0, this.cr - 1); }
+  // Scissors costs 1 crystal, so it can't be played with 0 (always the case on turn 1)
+  moves() { return super.moves().filter(m => !(m === 'S' && this.cr < 1)); }
   end_turn() {
     if (!this.blocked_turn) this.cr += 1;
     this.blocked_turn = false;
@@ -1134,7 +1145,7 @@ class SubZero extends Char {
   on_win(m) {
     if (m === 'R' && this.ab()) {
       this.rocks += 1;
-      if (this.rocks >= 3) { this.rocks = 0; this.opp.vulnerable = true; this.opp.inflict('soak', 3); this.g.log(`Ice Ball! ${this.opp.label} is frozen`, 'big'); }
+      if (this.rocks >= 3) { this.rocks = 0; this.opp.vulnerable = true; this.g.addFrost(this.opp, 3, 3, 'Freeze'); this.g.log(`Ice Ball! ${this.opp.label} is frozen`, 'big'); }
     }
   }
   bonus_value(x, ox, outcome) { return x === 'R' && outcome === 'hit' ? 0.12 : 0; }

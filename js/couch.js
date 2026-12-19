@@ -39,7 +39,7 @@ const COUCH = (() => {
       const c = conns[i], pick = S.picks[i];
       let t;
       if (!isOpen(c)) t = tokens[i] ? 'Phone disconnected. Scan again to reconnect.' : 'Waiting for a phone…';
-      else if (pick) t = '✓ Picked ' + ((S.skins[i] && SKINS[pick]) ? SKINS[pick].name : CARDS[pick].name);
+      else if (pick) t = '✓ Picked ' + ((skinArt(pick, S.skins[i]) || CARDS[pick]).name);
       else t = 'Connected · picking a character…';
       box.querySelector('.ss').textContent = t;
       let kb = box.querySelector('.kick');
@@ -72,7 +72,7 @@ const COUCH = (() => {
   function start(tries = 0) {
     stop();
     active = true; scr = 'lobby';
-    S.mode = 'couch'; S.picks = [null, null]; S.skins = [false, false]; S.game = null;
+    S.mode = 'couch'; S.picks = [null, null]; S.skins = [0, 0]; S.game = null;
     tokens[0] = tokens[1] = null;
     code = newCode();
     show('couch');
@@ -144,7 +144,7 @@ const COUCH = (() => {
     switch (c.c) {
       case 'pick':
         if (scr !== 'lobby' || !PICKABLE.includes(c.id)) break;
-        S.picks[i] = c.id; S.skins[i] = !!c.skin && !!SKINS[c.id];
+        S.picks[i] = c.id; S.skins[i] = skinNum(c.id, c.skin);
         slotsUI();
         if (S.picks[0] && S.picks[1]) { scr = 'battle'; slotsUI(); startBattle(); }
         break;
@@ -198,7 +198,7 @@ const COUCH = (() => {
 
   // ------------------------------------------------------------ state sent to each phone
   function sideData(p) {
-    return { name: p.NAME, cardId: p.cardId, skin: !!(p.skin && !p.borrowed), hp: Math.max(0, p.hp), maxhp: p.maxhp, armor: p.armor || 0, chips: sideChips(p), info: p.info() };
+    return { name: p.NAME, cardId: p.cardId, skin: p.borrowed ? 0 : (p.skin || 0), hp: Math.max(0, p.hp), maxhp: p.maxhp, armor: p.armor || 0, chips: sideChips(p), info: p.info() };
   }
   function movesData(p, i) {
     const avail = new Set(p.moves()), shown = [...avail];

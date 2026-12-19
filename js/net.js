@@ -199,7 +199,7 @@
         startBattle();
         return;
       case 'pick':
-        S.picks[d.i] = d.id; S.skins[d.i] = !!d.skin;
+        S.picks[d.i] = d.id; S.skins[d.i] = skinNum(d.id, d.skin);
         if (d.i === NET.me) waitScreen('Waiting for your opponent to pick…');
         if (role === 'host' && S.picks[0] && S.picks[1]) hostAdd({ type: 'start', d: { seed: (realRandom() * 2 ** 32) >>> 0, picks: S.picks, skins: S.skins } }, 0);
         return;

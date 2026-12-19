@@ -14,7 +14,7 @@ const NOTES = {
   selynis: 'Obliterate shows up as a button at the start of a turn once the opponent has both Poison and Frost.',
   erza: 'Requip is offered at the start of the turn after you block (or after a draw in Clear Heart).',
   frey_sword: 'Weapon Swap is on your panel at the start of a turn (cooldown 2). Leaving the Shield lets you keep Fortitude or take block cooldown -1.',
-  hantengu: 'Pick both hands as one key. Menacing Aura is split in steps of 10.',
+  hantengu: 'Pick one hand, or both hands as one key. Menacing Aura is split in steps of 5.',
   kirby: 'A copied ability keeps Kirby\'s own card and stats; copied transformations (Super Saiyan, weapon shops…) don\'t work.',
   megaman: 'Single-match mode: 3 random abilities, toggled from your panel. Transforming characters are left out of the pool.',
   malygos: 'Upgrades are bought at the start of a turn. "2x" is read as 5 damage per 2 crystals. The self-Holy upgrade is left out.',
@@ -41,11 +41,11 @@ const vsAI = () => S.mode === 'ai' || S.mode === 'aieasy';
 const canControl = (i) => NET.on ? i === NET.me : S.mode === 'couch' ? false : !isAI(i);
 const couch = () => S.mode === 'couch';
 const keysFor = (i) => NET.on || i === 0 ? P1KEYS : P2KEYS;
-const S = { mode: 'pvp', cready: [false, false], nready: [false, false], picks: [null, null], skins: [false, false], selSkin: false, selecting: 0, sel: null, game: null, phase: null, locked: [null, null], preds: [undefined, undefined], predStep: [false, false], turnLogStart: 0, result: null };
+const S = { mode: 'pvp', cready: [false, false], nready: [false, false], picks: [null, null], skins: [false, false], selSkin: 0, selecting: 0, sel: null, game: null, phase: null, locked: [null, null], preds: [undefined, undefined], predStep: [false, false], turnLogStart: 0, result: null };
 
-// skin: true = show the alternate art (SKINS in skins.js) when the card has one
+// skin: art choice (0 = standard, 1 = SKINS alt, 2+ = EXTRA_SKINS; see skins.js)
 function cardVisual(id, cls = 'thumb', skin = false) {
-  const c = CARDS[id], alt = skin && SKINS[id];
+  const c = CARDS[id], alt = skinArt(id, skin);
   const img = alt ? alt.img : c.img;
   if (img) { const i = el('img', cls); i.src = `img/${img}.jpg`; i.alt = alt ? alt.name : c.name; if (cls === 'thumb') i.loading = 'lazy'; i.onclick = (e) => { if (cls !== 'thumb') { e.stopPropagation(); zoom(id, skin); } }; return i; }
   const g = el('div', 'gen ' + cls);
@@ -125,20 +125,20 @@ function renderGrid() {
   }
 }
 function selectCard(id, skin) {
-  if (id !== S.sel) S.selSkin = false;
-  if (skin !== undefined) S.selSkin = skin && !!SKINS[id];
+  if (id !== S.sel) S.selSkin = 0;
+  if (skin !== undefined) S.selSkin = skinNum(id, skin);
   S.sel = id; $('#selPick').disabled = false;
   const gy = $('#grid').scrollTop;
   renderGrid();
   $('#grid').scrollTop = gy;
   const d = $('#detail'); d.innerHTML = '';
-  const alt = SKINS[id];
-  d.appendChild(el('h3', '', esc(S.selSkin && alt ? alt.name : CARDS[id].name)));
-  if (alt) {
+  const alt = skinArt(id, S.selSkin);
+  d.appendChild(el('h3', '', esc(alt ? alt.name : CARDS[id].name)));
+  const choices = skinChoices(id);
+  if (choices.length) {
     const row = el('div', 'skins');
-    const b1 = el('button', S.selSkin ? '' : 'on', 'Standard art'), b2 = el('button', S.selSkin ? 'on' : '', `Alt art: ${esc(alt.name)}`);
-    b1.onclick = () => selectCard(id, false); b2.onclick = () => selectCard(id, true);
-    row.appendChild(b1); row.appendChild(b2); d.appendChild(row);
+    for (const ch of choices) { const b = el('button', S.selSkin === ch.k ? 'on' : '', esc(ch.label)); b.onclick = () => selectCard(id, ch.k); row.appendChild(b); }
+    d.appendChild(row);
   }
   d.appendChild(cardVisual(id, 'bigcard', S.selSkin));
   const c = CARDS[id];
@@ -148,14 +148,14 @@ function selectCard(id, skin) {
   if (FORMS[id]) {
     d.appendChild(el('div', 'info', 'Other forms (click to enlarge):'));
     const f = el('div', 'forms');
-    for (const k of FORMS[id]) { const w = el('div', 'fcard'); w.appendChild(cardVisual(k, 'bigcard', S.selSkin)); w.title = S.selSkin && SKINS[k] ? SKINS[k].name : CARDS[k].name; f.appendChild(w); }
+    for (const k of FORMS[id]) { const w = el('div', 'fcard'); w.appendChild(cardVisual(k, 'bigcard', S.selSkin)); w.title = (skinArt(k, S.selSkin) || CARDS[k]).name; f.appendChild(w); }
     d.appendChild(f);
   }
 }
 function confirmPick() {
   if (!S.sel) return;
-  if (NET.on) return NET.pickChar(S.sel, S.selSkin && !!SKINS[S.sel]);
-  S.picks[S.selecting] = S.sel; S.skins[S.selecting] = S.selSkin && !!SKINS[S.sel];
+  if (NET.on) return NET.pickChar(S.sel, skinNum(S.sel, S.selSkin));
+  S.picks[S.selecting] = S.sel; S.skins[S.selecting] = skinNum(S.sel, S.selSkin);
   if (S.selecting === 0) startSelect(1);
   else startBattle();
 }
@@ -323,7 +323,7 @@ function renderSide(i) {
   side.innerHTML = '';
   const head = el('div', 'head', `<span class="tag">${isAI(i) ? 'AI' : 'P' + (i + 1)}${NET.on && i === NET.me ? ' · you' : ''}</span><span class="cname">${esc(p.NAME)}</span>`);
   side.appendChild(head);
-  const wrap = el('div', 'cardwrap'); wrap.appendChild(cardVisual(p.cardId, 'cardimg', p.skin && !p.borrowed)); side.appendChild(wrap);
+  const wrap = el('div', 'cardwrap'); wrap.appendChild(cardVisual(p.cardId, 'cardimg', p.borrowed ? 0 : p.skin)); side.appendChild(wrap);
   const hpPct = Math.max(0, Math.min(1, p.hp / p.maxhp));
   const from = S.hpShown && S.hpShown[i] !== null && S.hpShown[i] !== undefined ? S.hpShown[i] : hpPct;
   const bar = el('div', 'hpbar', `<div class="ghost" style="width:${Math.max(from, hpPct) * 100}%"></div><div class="fill ${hpPct < .3 ? 'low' : hpPct < .6 ? 'mid' : ''}" style="width:${from * 100}%"></div><div class="txt"><b class="hpnow">${Math.max(0, p.hp)}</b> / ${p.maxhp} HP${p.armor ? ` · 🛡 ${p.armor}` : ''}</div>`);
