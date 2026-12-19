@@ -14,5 +14,6 @@
 			"name": "Mirror Mimic",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Single-match mode: 3 random abilities, toggled from your panel. Transforming characters are left out of the pool."
 }

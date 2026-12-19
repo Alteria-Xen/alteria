@@ -1,8 +1,22 @@
 # Alteria in Godot
 
 The Godot 4.8 version of Alteria. It is being ported from the web version in the repo root,
-which keeps working until the switch. This first part is the rules and the cards; the screens
-come next.
+which keeps working until the switch.
+
+## Playing it
+
+Open this folder in Godot 4.8 and press Play (F5), or grab the Windows build: every push that
+touches `godot/` builds `Alteria.exe` on GitHub (Actions tab, "Godot Windows build", then the
+`Alteria-windows` download at the bottom of the run). The zip holds a single `Alteria.exe`.
+
+Modes: two players on one keyboard (P1 `A S D F` plus `1`-`6`, P2 `J K L ;` plus `7`-`=`,
+picks stay hidden until both lock in), vs AI, and vs AI (easy). `Space` or `Enter` moves on
+after a reveal. Phone controllers and online play are still to come.
+
+The screens live in `ui/`: `main.gd` (switches screens and the card zoom), `menu_screen.gd`,
+`select_screen.gd`, `battle_screen.gd`, `card_view.gd` (a card picture, or a drawn card for
+characters without art), `hp_bar.gd`, `style.gd` (colours, fonts, button styles) and
+`background.gdshader` (the animated backdrop).
 
 ## Characters
 
@@ -49,3 +63,12 @@ random human vs AI) with both versions and compares every log line. It needs `no
 ```
 GODOT=/path/to/godot tests/parity.sh 2
 ```
+
+`tests/ui_smoke.gd` plays whole games through the battle screen with random clicks, to catch
+script errors in the screens:
+
+```
+godot --headless --path . -s tests/ui_smoke.gd -- 20 1 pvp   # games, seed, mode (pvp/ai/aieasy)
+```
+
+`tests/screenshots.gd` saves pictures of the menu, select and battle screens (needs a display).

@@ -22,5 +22,6 @@
 			"art": "alt2.jpg",
 			"label": "Full art"
 		}
-	]
+	],
+	"note": "Ice: Frost is applied automatically. Each of Rock, Paper and Scissors can apply it once per game when it hits."
 }

@@ -19,5 +19,10 @@
 			"art": "alt2.jpg",
 			"label": "Ina Tiamat, Jin full art"
 		}
+	],
+	"forms": [
+		"magala_frenzied",
+		"magala_chaotic",
+		"magala_shagaru"
 	]
 }

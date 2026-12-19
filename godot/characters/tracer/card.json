@@ -16,5 +16,6 @@
 			"name": "Tracy Paradox",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Recall rolls back stat steals, curses, disabled attacks, Frost and ability effects such as Lara's Flame Arrow that were placed on you in the last 3 turns."
 }

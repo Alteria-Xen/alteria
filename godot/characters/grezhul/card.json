@@ -14,5 +14,9 @@
 			"name": "Grezhul",
 			"art": "alt.jpg"
 		}
+	],
+	"forms": [
+		"grezhul_skel",
+		"grezhul_demon"
 	]
 }

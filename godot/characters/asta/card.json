@@ -14,5 +14,8 @@
 			"name": "Astaroth",
 			"art": "alt.jpg"
 		}
+	],
+	"forms": [
+		"asta_demon"
 	]
 }

@@ -13,6 +13,8 @@ config_version=5
 config/name="Alteria"
 config/description="Alteria The Game, a two-player card battler."
 config/features=PackedStringArray("4.8")
+run/main_scene="res://main.tscn"
+boot_splash/bg_color=Color(0.047, 0.039, 0.094, 1)
 
 [display]
 
@@ -20,3 +22,19 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=3
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.047, 0.039, 0.094, 1)
+
+[importer_defaults]
+
+texture={
+"compress/mode": 1,
+"compress/lossy_quality": 0.85,
+"mipmaps/generate": true
+}

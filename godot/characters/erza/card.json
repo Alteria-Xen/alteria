@@ -14,5 +14,11 @@
 			"name": "Evelyne",
 			"art": "alt.jpg"
 		}
+	],
+	"note": "Requip is offered at the start of the turn after you block (or after a draw in Clear Heart).",
+	"forms": [
+		"erza_wheel",
+		"erza_ataraxia",
+		"erza_clearheart"
 	]
 }

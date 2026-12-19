@@ -14,5 +14,6 @@
 			"name": "Osiris",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Counter is its own move key."
 }

@@ -14,5 +14,10 @@
 			"name": "Frey (Sword)",
 			"art": "alt.jpg"
 		}
+	],
+	"note": "Weapon Swap is on your panel at the start of a turn (cooldown 2). Leaving the Shield lets you keep Fortitude or take block cooldown -1.",
+	"forms": [
+		"frey_shield",
+		"frey_whip"
 	]
 }

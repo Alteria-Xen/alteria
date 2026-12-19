@@ -14,5 +14,13 @@
 			"name": "Evana",
 			"art": "alt.jpg"
 		}
+	],
+	"note": "Spirit summon is offered on turn 1, after both characters are known.",
+	"forms": [
+		"lucy_aquarius",
+		"lucy_aries",
+		"lucy_cancer",
+		"lucy_loke",
+		"lucy_taurus"
 	]
 }

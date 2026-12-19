@@ -19,5 +19,9 @@
 			"art": "alt2.jpg",
 			"label": "Full art"
 		}
+	],
+	"note": "Upgrades are bought at the start of a turn. \"2x\" is read as 5 damage per 2 crystals. The self-Holy upgrade is left out.",
+	"forms": [
+		"malygos_list"
 	]
 }

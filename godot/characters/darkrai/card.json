@@ -14,5 +14,6 @@
 			"name": "Weeping Blight",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Nightmare triggers automatically when ready."
 }

@@ -14,5 +14,6 @@
 			"name": "Morwenna",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Transforming is automatic. Once copied, Toga uses the opponent's card art, stats, block and abilities; her own HP carries over plus 20 temporary HP. If the copied card transforms (e.g. Goku), Toga follows."
 }

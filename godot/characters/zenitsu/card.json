@@ -14,5 +14,6 @@
 			"name": "Code Thunderclap",
 			"art": "alt.jpg"
 		}
-	]
+	],
+	"note": "Falling asleep is offered at the start of a turn once damage is stored."
 }
