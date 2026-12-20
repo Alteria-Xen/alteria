@@ -1,0 +1,12 @@
+{
+	"name": "Beheaded: Cursed Sword",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": 5,
+	"block": 2,
+	"R": 60,
+	"P": 50,
+	"S": 70,
+	"form": true,
+	"text": "Doomed: the opponent is Blackened on every turn they attack. Curse of the Gods: 2 ties make you take 5 damage."
+}

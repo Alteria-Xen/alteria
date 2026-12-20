@@ -1,0 +1,28 @@
+{
+	"name": "Gore Magala",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": 150,
+	"block": 2,
+	"R": 5,
+	"P": 0,
+	"S": 10,
+	"text": "Frenzy Virus: +1 Frenzy per hit (+1 more with Paper); at 5 before turn 15 you may become Frenzied Magala. Can't be negated. Frenzied Cloud: the opponent is Blackened 2 turns whenever they damage you.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Ina Tiamat",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Ina Tiamat",
+			"art": "alt2.jpg",
+			"label": "Ina Tiamat, Jin full art"
+		}
+	],
+	"forms": [
+		"magala_frenzied",
+		"magala_chaotic",
+		"magala_shagaru"
+	]
+}

@@ -1,0 +1,15 @@
+{
+	"name": "Grezhul: Demon",
+	"class": "Summon",
+	"element": "Multi",
+	"hp": 2,
+	"form": true,
+	"text": "Cost 5 MP, 10 damage per turn, max 3.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Grezhul: Demon",
+			"art": "alt.jpg"
+		}
+	]
+}

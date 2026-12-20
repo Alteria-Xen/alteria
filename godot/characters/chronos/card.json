@@ -1,0 +1,23 @@
+{
+	"name": "Chronos",
+	"class": "Technical",
+	"element": "Lightning",
+	"hp": 100,
+	"block": 2,
+	"R": 15,
+	"P": 20,
+	"S": 20,
+	"text": "Calamity Vortex: the round timer stops; abilities that need a number of rounds don't work. Lightning Aura: whenever the opponent damages you with an attack they're Paralysed 2 turns; failing to deal damage through Paralysis costs them 5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Chronos",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Chronos",
+			"art": "alt2.jpg",
+			"label": "Full art"
+		}
+	]
+}

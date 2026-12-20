@@ -1,0 +1,20 @@
+{
+	"name": "Tifa",
+	"class": "Speed",
+	"element": null,
+	"hp": 100,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 10,
+	"P": 10,
+	"S": 20,
+	"text": "Deadly Dodge: each successful dodge gives Rock +10. Starshower: once per match at 50 HP or less, automatically dodge the next damage; until then Rock +15, Paper +20, Scissors +5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Tiffany",
+			"art": "alt.jpg"
+		}
+	]
+}

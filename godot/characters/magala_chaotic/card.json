@@ -1,0 +1,19 @@
+{
+	"name": "Chaotic Magala",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": 100,
+	"block": 2,
+	"R": 25,
+	"P": 10,
+	"S": 15,
+	"form": true,
+	"text": "Frenzied Rage: each hit gives +5 damage and Blackens the opponent next turn. Chaotic Laserbeam (horns gesture): beats every attack, 40 damage, blockable and dodgeable, 6-turn cooldown.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Corrupted Ina Tiamat",
+			"art": "alt.jpg"
+		}
+	]
+}

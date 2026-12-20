@@ -1,0 +1,27 @@
+{
+	"name": "Nyxara",
+	"class": "Speed",
+	"element": "Ice",
+	"hp": 110,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 15,
+	"P": 10,
+	"S": 25,
+	"frost": "RPS",
+	"text": "Predatory Instinct: every successful dodge gives 1 Instinct (max 3); your next successful attack uses them all for +5 damage each. Cornered Beast: at 35 HP or less, dodge becomes 60% and Scissors +5 for the rest of the battle. Frost Claws (Ice): all your attacks apply 1 Frost when they hit, 1 per attack (max 3, lasts all game). Each Frost: -5% dodge. 1 Frost: block cooldown +1. 2 Frost: 5 damage at turn start for 3 turns. 3 Frost: attacks deal 5 less, extra -5% dodge.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Nyxara",
+			"art": "alt.jpg"
+		},
+		{
+			"name": "Nyxara",
+			"art": "alt2.jpg",
+			"label": "Full art"
+		}
+	],
+	"note": "Ice: Frost is applied automatically. Each of Rock, Paper and Scissors can apply it once per game when it hits."
+}

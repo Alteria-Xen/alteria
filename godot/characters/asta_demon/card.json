@@ -1,0 +1,19 @@
+{
+	"name": "Asta Demon Form",
+	"class": "Standard",
+	"element": null,
+	"hp": 70,
+	"block": 2,
+	"R": 20,
+	"P": 10,
+	"S": 20,
+	"form": true,
+	"text": "Anti Magic: immune to all status effects. Black Slash.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Astaroth Demon Form",
+			"art": "alt.jpg"
+		}
+	]
+}

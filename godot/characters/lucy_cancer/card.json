@@ -1,0 +1,19 @@
+{
+	"name": "Lucy: Cancer",
+	"class": "Spirit",
+	"element": null,
+	"hp": 115,
+	"block": 2,
+	"R": 15,
+	"P": 10,
+	"S": 25,
+	"form": true,
+	"text": "Pierce: a Scissors draw still deals 5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana: Giant Crab",
+			"art": "alt.jpg"
+		}
+	]
+}

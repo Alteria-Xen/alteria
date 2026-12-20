@@ -1,0 +1,21 @@
+{
+	"name": "Goku",
+	"class": "Power",
+	"element": null,
+	"hp": 100,
+	"block": 2,
+	"R": 30,
+	"P": 15,
+	"S": 20,
+	"text": "Super Saiyan: at 60 HP or less you may transform.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Gzarnok",
+			"art": "alt.jpg"
+		}
+	],
+	"forms": [
+		"goku_ssj"
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"name": "Red Khion",
+	"class": "Speed",
+	"element": "Ice",
+	"hp": null,
+	"dodge": {
+		"chance": 0.75
+	},
+	"R": 20,
+	"P": 35,
+	"S": 25,
+	"frost": "RPS",
+	"form": true,
+	"text": "Ice: attacks inflict Frost again (fresh after the switch). Limiter: you take no damage, but you lose after your 10th turn as Red Khion; each enemy hit reduces their block cooldown by 1. Unlimited Energy.",
+	"art": "art.jpg"
+}

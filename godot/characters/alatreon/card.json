@@ -1,0 +1,19 @@
+{
+	"name": "Alatreon",
+	"class": "Technical",
+	"element": "Multi",
+	"hp": 110,
+	"block": 2,
+	"R": 5,
+	"P": 15,
+	"S": 20,
+	"text": "Elemental Shift: change element at turn start (CD 2); immune to own element's status; Rock inflicts that status (1 turn / 1 stack). Escaton Judgement: counter +1 per Paper, Scissors or Block; at 8, nobody can block, Paper and Scissors +20, Rock inflicts all statuses.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Nexus",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Elemental Shift is offered at the start of a turn (cooldown 2). Starts as Poison."
+}

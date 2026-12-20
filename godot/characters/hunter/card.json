@@ -1,0 +1,19 @@
+{
+	"name": "The Hunter",
+	"class": "Technical",
+	"element": null,
+	"hp": 125,
+	"block": 2,
+	"R": 10,
+	"P": 20,
+	"S": 15,
+	"text": "Partbreaker: beat the same enemy attack 3 times to Break it (-5 damage, +5 taken when it loses). SAED (flames gesture): +1 phial per hit or block (max 6); at 5 you may use it: beats Paper and Scissors for 45, ties Rock, blockable and dodgeable. At 6 unused phials your basics deal 15 less.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Nameless Dragonslayer",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Partbreaker and phials are tracked automatically."
+}

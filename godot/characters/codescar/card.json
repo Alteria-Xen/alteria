@@ -1,0 +1,18 @@
+{
+	"name": "Code Scar",
+	"class": "Power",
+	"element": "Poison",
+	"hp": 115,
+	"block": 1,
+	"R": 10,
+	"P": 35,
+	"S": 10,
+	"text": "Vanish: a successful block gives Paper +10 until used, plus 2 Poison on hit (1 if blocked). After using it you can't block next turn. Doesn't stack.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Code Scar",
+			"art": "alt.jpg"
+		}
+	]
+}

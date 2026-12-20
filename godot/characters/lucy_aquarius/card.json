@@ -1,0 +1,19 @@
+{
+	"name": "Lucy: Aquarius",
+	"class": "Spirit",
+	"element": "Water",
+	"hp": 75,
+	"block": 2,
+	"R": 10,
+	"P": 60,
+	"S": 10,
+	"form": true,
+	"text": "Sea Current: once per match, when you deal damage, inflict 4 Soak.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana: Mermaid",
+			"art": "alt.jpg"
+		}
+	]
+}

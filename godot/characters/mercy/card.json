@@ -1,0 +1,19 @@
+{
+	"name": "Mercy",
+	"class": "Standard",
+	"element": "Holy",
+	"hp": 100,
+	"block": 99,
+	"block_uses": 1,
+	"R": 5,
+	"P": 15,
+	"S": 10,
+	"text": "Regeneration: heal 10 whenever you deal damage. Valkyrie: after turn 7, Rock and Paper +15. Caduceus: only 1 block; blocking with Valkyrie gives 2 turns Holy. Can't be negated.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Celeste",
+			"art": "alt.jpg"
+		}
+	]
+}

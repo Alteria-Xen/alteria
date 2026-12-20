@@ -1,0 +1,19 @@
+{
+	"name": "Frenzied Magala",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": null,
+	"block": 1,
+	"R": 10,
+	"P": 5,
+	"S": 15,
+	"form": true,
+	"text": "Frenzy Virus: either player heals 15 on dealing damage and 5 on blocking; the opponent is Blackened 2 turns when they heal. Ascension: after 6 turns become Shagaru (HP 110+, or 3 hits, or 3 blocks) or else Chaotic.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evolving Ina",
+			"art": "alt.jpg"
+		}
+	]
+}

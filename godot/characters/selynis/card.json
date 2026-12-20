@@ -1,0 +1,13 @@
+{
+	"name": "Selynis",
+	"class": "Power",
+	"element": "Ice/Poison",
+	"hp": 110,
+	"block": 3,
+	"R": 10,
+	"P": 15,
+	"S": 25,
+	"text": "Icy Touch: Rock inflicts 1 Frost when dealing damage (doesn't stack: max 1 Frost from her at a time). Plague Strike: Paper inflicts 2 Poison when dealing damage (it can't push them above 2 Poison). Obliterate: while the opponent has both Poison and Frost, you may use Obliterate: it consumes all their Poison and Frost and your attack this turn deals 50, or 25 against a block.",
+	"art": "art.jpg",
+	"note": "Obliterate shows up as a button at the start of a turn once the opponent has both Poison and Frost."
+}

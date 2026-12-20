@@ -1,0 +1,20 @@
+{
+	"name": "Shadow Monarch",
+	"class": "Speed",
+	"element": "Dark",
+	"hp": 100,
+	"dodge": {
+		"chance": 0.6
+	},
+	"R": 20,
+	"P": 10,
+	"S": 25,
+	"text": "Bloodlust: abilities can't be negated. Shadow Exchange: a successful dodge inflicts 3 Blacken (refreshes, doesn't stack). Quicksilver: once per match, +15% dodge for 3 turns but -10 damage.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Empyr",
+			"art": "alt.jpg"
+		}
+	]
+}

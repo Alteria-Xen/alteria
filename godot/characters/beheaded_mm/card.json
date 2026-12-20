@@ -1,0 +1,13 @@
+{
+	"name": "Beheaded: Magic Missiles",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": null,
+	"R": 25,
+	"P": 35,
+	"S": 15,
+	"form": true,
+	"text": "Magical Force: attacks can't be blocked. Wave of Denial. Corrupted Power: +20 dealt / +25 taken while active (CD 4 after it ends).",
+	"art": "art.jpg"
+}

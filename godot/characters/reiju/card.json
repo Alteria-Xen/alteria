@@ -1,0 +1,20 @@
+{
+	"name": "Vinsmoke Reiju",
+	"class": "Speed",
+	"element": "Poison",
+	"hp": 115,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 10,
+	"P": 10,
+	"S": 20,
+	"text": "Poison Pink: after a successful dodge, for 2 turns your attacks inflict Poison (Rock/Paper 2 stacks, Scissors 1). Another dodge refreshes it.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Code Blossom",
+			"art": "alt.jpg"
+		}
+	]
+}

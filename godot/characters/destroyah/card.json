@@ -1,0 +1,18 @@
+{
+	"name": "Destroyah",
+	"class": "Standard",
+	"element": "Fire",
+	"hp": 125,
+	"block": 2,
+	"R": 35,
+	"P": 10,
+	"S": 10,
+	"text": "Flame Burst: a Rock tie inflicts 1 turn Burn.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Destroyah",
+			"art": "alt.jpg"
+		}
+	]
+}

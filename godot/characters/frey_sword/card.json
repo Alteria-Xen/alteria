@@ -1,0 +1,23 @@
+{
+	"name": "Frey (Sword)",
+	"class": "Power",
+	"element": null,
+	"hp": 110,
+	"block": 3,
+	"R": 15,
+	"P": 10,
+	"S": 25,
+	"text": "Weapon Swap: swap weapon at turn start (CD 2), HP carries. Blade Flurry: +5 damage per hit or block (max +15), -5 per loss.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Frey (Sword)",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Weapon Swap is on your panel at the start of a turn (cooldown 2). Leaving the Shield lets you keep Fortitude or take block cooldown -1.",
+	"forms": [
+		"frey_shield",
+		"frey_whip"
+	]
+}

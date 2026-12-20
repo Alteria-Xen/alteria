@@ -1,0 +1,24 @@
+{
+	"name": "Erza Scarlet",
+	"class": "Technical",
+	"element": null,
+	"hp": 100,
+	"block": 2,
+	"R": 20,
+	"P": 20,
+	"S": 20,
+	"text": "Requip: after 2 turns, you may change armor when you block; HP carries over.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evelyne",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Requip is offered at the start of the turn after you block (or after a draw in Clear Heart).",
+	"forms": [
+		"erza_wheel",
+		"erza_ataraxia",
+		"erza_clearheart"
+	]
+}

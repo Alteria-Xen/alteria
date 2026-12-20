@@ -1,0 +1,19 @@
+{
+	"name": "Khion",
+	"class": "Speed",
+	"element": "Ice",
+	"hp": 90,
+	"dodge": {
+		"chance": 0.5
+	},
+	"R": 10,
+	"P": 25,
+	"S": 15,
+	"frost": "RPS",
+	"text": "Ice: each different attack that hits inflicts 1 Frost, once per game (see Nyxara). Red Ice: +1 Ice per successful attack or dodge; at 7 you may switch to Red Khion (doing so removes and resets all Frost stacks). Unlimited Energy: abilities can't be negated.",
+	"art": "art.jpg",
+	"note": "Ice: Frost is applied automatically (see Nyxara). Becoming Red Khion is offered once you have 7 Ice; it clears the opponent's Frost so Red Khion can apply it again.",
+	"forms": [
+		"khion_red"
+	]
+}

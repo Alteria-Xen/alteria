@@ -1,0 +1,18 @@
+{
+	"name": "Yoshi",
+	"class": "Power",
+	"element": null,
+	"hp": 115,
+	"block": 2,
+	"R": 25,
+	"P": 20,
+	"S": 15,
+	"text": "Swallow Whole: after a successful block, your next attack adds the blocked damage.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Gron",
+			"art": "alt.jpg"
+		}
+	]
+}

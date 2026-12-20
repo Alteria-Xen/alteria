@@ -1,0 +1,18 @@
+{
+	"name": "Lyra",
+	"class": "Power",
+	"element": "Holy",
+	"hp": 110,
+	"block": 3,
+	"R": 20,
+	"P": 20,
+	"S": 15,
+	"text": "Angel Sword: after a draw, that attack deals no damage next turn but all damage +15 for 2 turns. Shining Armor: using block gives yourself 1 turn Holy.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Lyra",
+			"art": "alt.jpg"
+		}
+	]
+}

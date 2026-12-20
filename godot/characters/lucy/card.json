@@ -1,0 +1,26 @@
+{
+	"name": "Lucy",
+	"class": "Standard",
+	"element": null,
+	"hp": 125,
+	"block": 2,
+	"R": 15,
+	"P": 25,
+	"S": 15,
+	"text": "Celestial Spirit Summon: at the start of turn 1 you may switch to one of 5 spirits for the whole match.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Evana",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Spirit summon is offered on turn 1, after both characters are known.",
+	"forms": [
+		"lucy_aquarius",
+		"lucy_aries",
+		"lucy_cancer",
+		"lucy_loke",
+		"lucy_taurus"
+	]
+}

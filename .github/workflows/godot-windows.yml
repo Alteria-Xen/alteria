@@ -1,0 +1,55 @@
+# Builds the Godot version of Alteria for Windows and attaches the zip to the run
+# (Actions tab -> the run -> Artifacts -> Alteria-windows). Runs on pull requests, on main,
+# and by hand (Run workflow).
+name: Godot Windows build
+
+on:
+  push:
+    branches: [main]
+    paths: ["godot/**", ".github/workflows/godot-windows.yml"]
+  pull_request:
+    paths: ["godot/**", ".github/workflows/godot-windows.yml"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot and export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot-bin
+          tdir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          unzip -q templates.tpz
+          mv templates/* "$tdir/"
+
+      - name: Import assets
+        run: ./godot-bin --headless --path godot --import
+
+      - name: Play a few games through the UI
+        run: |
+          ./godot-bin --headless --path godot -s tests/ui_smoke.gd -- 6 1 pvp 2>&1 | tee smoke.log
+          ./godot-bin --headless --path godot -s tests/ui_smoke.gd -- 4 2 ai 2>&1 | tee -a smoke.log
+          grep -q "UI SMOKE OK" smoke.log
+          ! grep -E "SCRIPT ERROR|Parse Error" smoke.log
+
+      - name: Export Windows build
+        run: |
+          mkdir -p godot/export/windows
+          ./godot-bin --headless --path godot --export-release "Windows Desktop" export/windows/Alteria.exe
+          test -s godot/export/windows/Alteria.exe
+          test -s godot/export/windows/libwebrtc_native.windows.template_release.x86_64.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alteria-windows
+          path: godot/export/windows/

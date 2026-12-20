@@ -1,0 +1,15 @@
+{
+	"name": "Grezhul: Skeleton",
+	"class": "Summon",
+	"element": "Multi",
+	"hp": 1,
+	"form": true,
+	"text": "Cost 2 MP, 5 damage per turn, max 5.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Grezhul: Skeleton",
+			"art": "alt.jpg"
+		}
+	]
+}

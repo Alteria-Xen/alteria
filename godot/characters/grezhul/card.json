@@ -1,0 +1,22 @@
+{
+	"name": "Grezhul",
+	"class": "Technical",
+	"element": "Multi",
+	"hp": 80,
+	"block": 2,
+	"R": 10,
+	"P": 0,
+	"S": 0,
+	"text": "Summoning: +1 Magic Point per win with Paper or Scissors; spend MP on summons that deal damage every turn end. While you have a summon you can't take basic-attack damage; each loss deals 1 damage to a summon. Start with 2 Skeletons. Can't be negated.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Grezhul",
+			"art": "alt.jpg"
+		}
+	],
+	"forms": [
+		"grezhul_skel",
+		"grezhul_demon"
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"name": "Tracer",
+	"class": "Speed",
+	"element": null,
+	"hp": 50,
+	"dodge": {
+		"cd": 2
+	},
+	"R": 5,
+	"P": 25,
+	"S": 15,
+	"text": "Blink: guaranteed dodges on a 2-turn cooldown. Recall: undo all ability effects placed on you, and all damage and status effects you received, in the past 3 turns (CD 8).",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Tracy Paradox",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Recall rolls back stat steals, curses, disabled attacks, Frost and ability effects such as Lara's Flame Arrow that were placed on you in the last 3 turns."
+}

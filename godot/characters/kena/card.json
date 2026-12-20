@@ -1,0 +1,18 @@
+{
+	"name": "Kena",
+	"class": "Technical",
+	"element": "Water",
+	"hp": 130,
+	"block": 2,
+	"R": 10,
+	"P": 15,
+	"S": 15,
+	"text": "Spirit World: after winning with each of R, P and S, the opponent can't block, Rock +20, Scissors +25, and you take 5 less from everything. The opponent ends it by hitting you with all three attacks; they then gain 2 Soak.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Elena",
+			"art": "alt.jpg"
+		}
+	]
+}

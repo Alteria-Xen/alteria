@@ -1,0 +1,19 @@
+{
+	"name": "Darkrai",
+	"class": "Technical",
+	"element": "Dark",
+	"hp": 110,
+	"block": 6,
+	"R": 5,
+	"P": 0,
+	"S": 10,
+	"text": "Nightmare: every 7 awake rounds, put the opponent to sleep (vulnerable 1 turn). While awake, Paper inflicts 1 turn Blacken. Dreameater: during Nightmare Rock deals 20 + heals 20, Paper deals 40, Scissors heals 40.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Weeping Blight",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Nightmare triggers automatically when ready."
+}

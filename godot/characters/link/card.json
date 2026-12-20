@@ -1,0 +1,18 @@
+{
+	"name": "Link",
+	"class": "Standard",
+	"element": null,
+	"hp": 100,
+	"block": 2,
+	"R": 15,
+	"P": 20,
+	"S": 10,
+	"text": "Master Sword: after blocking 3 times, all your damage is doubled for the rest of the match.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Lesther",
+			"art": "alt.jpg"
+		}
+	]
+}

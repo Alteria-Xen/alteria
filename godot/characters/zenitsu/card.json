@@ -1,0 +1,19 @@
+{
+	"name": "Zenitsu",
+	"class": "Power",
+	"element": "Lightning",
+	"hp": 120,
+	"block": 4,
+	"R": 15,
+	"P": 20,
+	"S": 20,
+	"text": "Thunderclap: store 10 damage every turn. Fall asleep at turn start (the opponent gets a free hit); the next turn a win deals the stored damage plus 2 Paralysis (a tie deals half plus 1 Paralysis), and it can't be blocked. No storing while asleep or releasing.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Code Thunderclap",
+			"art": "alt.jpg"
+		}
+	],
+	"note": "Falling asleep is offered at the start of a turn once damage is stored."
+}

@@ -1,0 +1,14 @@
+{
+	"name": "Beheaded: Tombstone",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"armor": 50,
+	"block": 6,
+	"R": 5,
+	"P": 5,
+	"S": 15,
+	"form": true,
+	"text": "Mark of Doom: dealing damage or blocking marks; 2 marks disable the enemy block, 4 disable one attack, 6 give +10 damage and heal 10, then reset. Parry: a successful block halves your block cooldown; status/ability damage during the parry heals instead. Emergency Triage.",
+	"art": "art.jpg"
+}

@@ -1,0 +1,20 @@
+{
+	"name": "Amaterasu",
+	"class": "Speed",
+	"element": null,
+	"hp": 125,
+	"dodge": {
+		"count": 3
+	},
+	"R": 15,
+	"P": 20,
+	"S": 10,
+	"text": "Sunrise: 3 guaranteed dodges instead of chances. After a dodge, both players swap basic attack damage for 3 turns and nobody can block or dodge.",
+	"art": "art.jpg",
+	"skins": [
+		{
+			"name": "Terasol",
+			"art": "alt.jpg"
+		}
+	]
+}

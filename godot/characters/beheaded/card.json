@@ -1,0 +1,24 @@
+{
+	"name": "Beheaded",
+	"class": "Technical",
+	"element": null,
+	"hp": 100,
+	"block": 4,
+	"R": 10,
+	"P": 10,
+	"S": 10,
+	"hidden": true,
+	"text": "Boss Stem Cells: before the match add up to 4 cells (+100 gold per turn each, +10 damage taken from attacks each). Gold Collect: +100 gold each turn, +100 for dealing damage or blocking. Weapon Shop: buy and swap to a weapon card at the start of a turn.",
+	"art": "art.jpg",
+	"note": "Stem cells and Cursed Sword are offered on turn 1; you can buy or change weapons at the start of any turn you can afford one. The shop is on your panel. Magic Missiles' Corrupted Power and Tombstone's Parry healing are not in yet. Wave of Denial is offered when a hit is about to land.",
+	"forms": [
+		"beheaded_shop",
+		"beheaded_cs",
+		"beheaded_ls",
+		"beheaded_tr",
+		"beheaded_as",
+		"beheaded_mm",
+		"beheaded_ts",
+		"beheaded_is"
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"name": "Beheaded: Ice Shards",
+	"class": "Technical",
+	"element": null,
+	"hp": null,
+	"block": 2,
+	"R": 15,
+	"P": 10,
+	"S": 25,
+	"form": true,
+	"text": "Freeze: dealing damage the turn after a successful block freezes the opponent (free hit). Wave of Denial: negate all damage this turn (CD 8). Emergency Triage: heal 10 at turn start (CD 3, 4 uses)."
+}
