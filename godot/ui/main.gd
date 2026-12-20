@@ -7,17 +7,14 @@ var picks := ["", ""]
 var skins := [0, 0]
 var screen: Control
 var _zoom: Control
+var arena: Arena
 
 
 func _ready() -> void:
 	theme = Style.make_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.material = ShaderMaterial.new()
-	bg.material.shader = preload("res://ui/background.gdshader")
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	arena = Arena.new()
+	add_child(arena)
 	Cards.load_all()
 	show_menu()
 
@@ -28,8 +25,16 @@ func vs_ai() -> bool:
 
 func set_screen(c: Control) -> void:
 	if screen:
-		screen.queue_free()
+		# the old screen fades out while the new one fades in
+		var old := screen
+		old.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		old.process_mode = Node.PROCESS_MODE_DISABLED
+		var tw := create_tween()
+		tw.tween_property(old, "modulate:a", 0.0, 0.15)
+		tw.tween_callback(old.queue_free)
 	screen = c
+	c.modulate.a = 0
+	create_tween().tween_property(c, "modulate:a", 1.0, 0.25)
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(c)
 	if _zoom:
@@ -37,14 +42,17 @@ func set_screen(c: Control) -> void:
 
 
 func show_menu() -> void:
+	arena.set_mode("menu")
 	set_screen(MenuScreen.new(self))
 
 
 func start_select(who: int) -> void:
+	arena.set_mode("select")
 	set_screen(SelectScreen.new(self, who))
 
 
 func start_battle() -> void:
+	arena.set_mode("battle")
 	set_screen(BattleScreen.new(self))
 
 
@@ -56,6 +64,8 @@ func zoom(id: String, skin := 0) -> void:
 	_zoom.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_zoom.mouse_filter = Control.MOUSE_FILTER_STOP
 	var cv := CardView.new(id, skin)
+	cv.foil = 1.0
+	cv.idle_sway = true
 	cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cv.offset_top = 40
 	cv.offset_bottom = -40
@@ -63,6 +73,9 @@ func zoom(id: String, skin := 0) -> void:
 	_zoom.add_child(cv)
 	_zoom.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close_zoom())
 	add_child(_zoom)
+	_zoom.modulate.a = 0
+	create_tween().tween_property(_zoom, "modulate:a", 1.0, 0.15)
+	Fx.defer(cv, Fx.pop.bind(0.85, 0.3, false))
 
 
 func close_zoom() -> void:

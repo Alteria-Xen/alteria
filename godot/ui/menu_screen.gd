@@ -3,6 +3,7 @@ class_name MenuScreen
 extends Control
 
 var main
+var _buttons: Array[Button] = []
 
 
 func _init(m) -> void:
@@ -20,17 +21,43 @@ func _ready() -> void:
 
 	var crest := Style.label("⚔", 46, Style.GOLD2)
 	crest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(crest)
-	var logo := Style.title("ALTERIA", 96, Color("ffd45c"))
+	crest.add_theme_color_override("font_shadow_color", Color(1, 0.42, 0, 0.8))
+	crest.add_theme_constant_override("shadow_outline_size", 5)
+	crest.add_theme_constant_override("shadow_offset_y", 0)
+	col.add_child(Fx.holder(crest))
+	# the crest bobs and its glow breathes (web: crest 3s)
+	var bob := crest.create_tween().set_loops()
+	bob.tween_property(crest, "position:y", -4.0, 1.5).set_trans(Tween.TRANS_SINE)
+	bob.parallel().tween_property(crest, "theme_override_colors/font_shadow_color", Color(1, 0.7, 0.28, 0.95), 1.5).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(crest, "position:y", 0.0, 1.5).set_trans(Tween.TRANS_SINE)
+	bob.parallel().tween_property(crest, "theme_override_colors/font_shadow_color", Color(1, 0.42, 0, 0.8), 1.5).set_trans(Tween.TRANS_SINE)
+	var logo := Style.title("ALTERIA", 96, Color.WHITE)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	logo.add_theme_color_override("font_outline_color", Color("3a1a05"))
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_shadow_color", Color(1, 0.55, 0.15, 0.55))
 	logo.add_theme_constant_override("shadow_outline_size", 24)
+	logo.material = ShaderMaterial.new()
+	logo.material.shader = preload("res://ui/gold_text.gdshader")
+	logo.material.set_shader_parameter("shine", -1.0)
+	# the gradient runs from the top of the capitals to the baseline
+	var asc := Style.title_font.get_ascent(96)
+	logo.material.set_shader_parameter("y0", asc - 96 * 0.72)
+	logo.material.set_shader_parameter("y1", asc)
 	col.add_child(logo)
 	var sub := Style.label("T H E   G A M E", 18, Color("cfd6ff"))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_shadow_color", Color(0.3, 0.63, 1, 0.45))
+	sub.add_theme_constant_override("shadow_outline_size", 5)
+	sub.add_theme_constant_override("shadow_offset_y", 0)
 	col.add_child(sub)
+	# the logo drops in (web: logoIn 1s), then a sweep of light crosses it every few seconds
+	logo.modulate.a = 0
+	Fx.defer(logo, Fx.pop.bind(0.96, 1.0, true))
+	var sweep := logo.create_tween().set_loops()
+	sweep.tween_interval(2.5)
+	sweep.tween_method(func(v): logo.material.set_shader_parameter("shine", v), -200.0, 700.0, 1.2)
+	sweep.tween_callback(func(): logo.material.set_shader_parameter("shine", -1.0))
 	col.add_child(Control.new())
 
 	_button(col, "Two Players", "One keyboard, hidden picks", func(): _start("pvp"))
@@ -42,22 +69,21 @@ func _ready() -> void:
 	on.disabled = true
 	_button(col, "Quit", "", func(): get_tree().quit(), true)
 
-	# buttons slide in one after another
+	# buttons rise in one after another (web: btnIn .6s, .07s apart)
 	var i := 0
-	for b in col.get_children():
-		if b is Button:
-			b.modulate.a = 0
-			var tw := create_tween()
-			tw.tween_interval(0.08 * i)
-			tw.tween_property(b, "modulate:a", 0.45 if b.disabled else 1.0, 0.35)
-			i += 1
+	for b in _buttons:
+		b.modulate.a = 0
+		Fx.defer(b, Fx.enter.bind(Vector2(0, 14), 0.0, 1.0, 0.6, 0.1 + 0.07 * i, Tween.TRANS_CUBIC))
+		i += 1
 
 
 func _button(parent: Control, text: String, sub: String, f: Callable, alt := false) -> Button:
 	var b := Style.gold_button(text, sub, alt)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(f)
-	parent.add_child(b)
+	var h := Fx.holder(b)
+	h.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(h)
+	_buttons.append(b)
 	return b
 
 

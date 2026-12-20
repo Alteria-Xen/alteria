@@ -15,8 +15,11 @@ after a reveal. Phone controllers and online play are still to come.
 
 The screens live in `ui/`: `main.gd` (switches screens and the card zoom), `menu_screen.gd`,
 `select_screen.gd`, `battle_screen.gd`, `card_view.gd` (a card picture, or a drawn card for
-characters without art), `hp_bar.gd`, `style.gd` (colours, fonts, button styles) and
-`background.gdshader` (the animated backdrop).
+characters without art, with foil and tilt from `card_foil.gdshader`), `hp_bar.gd`, `style.gd`
+(colours, fonts), `gold_button.gd` (the big menu buttons), `arena.gd` with `background.gdshader`
+(the animated vault behind every screen), `d20.gd` (the dodge roll), `element_fx.gd` (particles
+around battle cards, one look per element) and `fx.gd` (shared animations: fly-ins, pops,
+shakes, flashes and hit bursts).
 
 ## Characters
 

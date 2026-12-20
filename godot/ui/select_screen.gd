@@ -17,6 +17,9 @@ var _search: LineEdit
 var _tiles := {}
 
 
+var _hovered := ""
+
+
 func _init(m, w: int) -> void:
 	main = m
 	who = w
@@ -133,11 +136,18 @@ func _render_grid() -> void:
 		badge.add_child(Style.title(cls.to_upper(), 18, Color.WHITE))
 		head.add_child(badge)
 		head.add_child(Style.label("%s character%s" % [in_group.size(), "" if in_group.size() == 1 else "s"], 14, Style.MUTED))
-		_grid_box.add_child(head)
+		# each class sits on its own dark glass panel (web .group)
+		var group := PanelContainer.new()
+		group.add_theme_stylebox_override("panel", Style.box(Color(0.04, 0.03, 0.094, 0.62), Color(1, 1, 1, 0.08), 14, 1, 12))
+		var gv := VBoxContainer.new()
+		gv.add_theme_constant_override("separation", 10)
+		group.add_child(gv)
+		gv.add_child(head)
+		_grid_box.add_child(group)
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 10)
 		flow.add_theme_constant_override("v_separation", 10)
-		_grid_box.add_child(flow)
+		gv.add_child(flow)
 		for id in in_group:
 			flow.add_child(_tile(id))
 
@@ -155,6 +165,7 @@ func _tile(id: String) -> Control:
 	var cv := CardView.new(id, sel_skin if id == sel else 0)
 	cv.custom_minimum_size = Vector2(116, 164)
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.foil = 0.6
 	v.add_child(cv)
 	var alt := Cards.skin_art(id, 1)
 	var nm := Style.label(c.name, 13, Style.INK)
@@ -177,22 +188,44 @@ func _tile(id: String) -> Control:
 			_select(id, sel_skin if id == sel else 0)
 			if ev.double_click:
 				_confirm())
-	tile.mouse_entered.connect(func(): tile.modulate = Color(1.12, 1.08, 1.0))
-	tile.mouse_exited.connect(func(): tile.modulate = Color.WHITE)
+	# hover: lift, grow a little and glow gold (web: .tile:hover)
+	tile.mouse_entered.connect(func():
+		_hovered = id
+		_style_tile(tile, id)
+		tile.z_index = 1
+		Fx.center_pivot(tile)
+		tile.create_tween().tween_property(tile, "scale", Vector2.ONE * 1.04, 0.12))
+	tile.mouse_exited.connect(func():
+		if _hovered == id:
+			_hovered = ""
+		_style_tile(tile, id)
+		tile.z_index = 0
+		tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.12))
 	_tiles[id] = tile
 	return tile
 
 
 func _style_tile(tile: PanelContainer, id: String) -> void:
-	var border := Color(1, 1, 1, 0.08)
-	var bw := 1
+	var border := Color("2c2650")
+	var bw := 2
+	var glow := Color.TRANSPARENT
+	var glow_size := 0
 	if id == sel:
 		border = Style.GOLD2
 		bw = 3
+		glow = Color(0.95, 0.76, 0.31, 0.7)
+		glow_size = 14
 	elif main.picks[0] == id:
 		border = Style.P1
-		bw = 2
-	tile.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.3), border, 10, bw, 6))
+	if id == _hovered and id != sel:
+		border = Style.GOLD2
+		glow = Color(0.95, 0.76, 0.31, 0.45)
+		glow_size = 10
+	var b := Style.box(Color("120f24"), border, 10, bw, 6)
+	b.shadow_color = glow if glow_size else Color(0, 0, 0, 0.45)
+	b.shadow_size = glow_size if glow_size else 6
+	b.shadow_offset = Vector2.ZERO if glow_size else Vector2(0, 4)
+	tile.add_theme_stylebox_override("panel", b)
 
 
 func _select(id: String, skin: int) -> void:
@@ -231,6 +264,8 @@ func _render_detail() -> void:
 		_detail.add_child(row)
 	var cv := CardView.new(sel, sel_skin)
 	cv.custom_minimum_size = Vector2(0, 520)
+	cv.foil = 1.0
+	cv.idle_sway = true
 	cv.clicked.connect(func(): main.zoom(sel, sel_skin))
 	cv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_detail.add_child(cv)

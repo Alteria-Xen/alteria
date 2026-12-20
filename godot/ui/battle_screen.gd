@@ -21,6 +21,12 @@ var result = null
 var turn_log_start := 0
 var anim_turn := 0
 var hp_prev := []
+var _float_at := [0.0, 0.0]
+var _cards: Array = [null, null]
+var _chips_prev := [[], []]
+var _ready_prev := [false, false]
+var _banner_shown := false
+var _reveal_cache: Control
 
 var _sides: Array[PanelContainer] = []
 var _side_boxes: Array[VBoxContainer] = []
@@ -140,11 +146,13 @@ func start() -> void:
 	for l in g.logs:
 		_add_log(l.s, l.kind)
 	g.logged.connect(_add_log)
+	g.logged.connect(func(_s, _k): _hp_watch.call_deferred())
 	g.asker = self
 	g.roller = self
 	hp_prev = []
 	anim_turn = 0
 	result = null
+	_banner_shown = false
 	for b in _bars:
 		b.shown = -1
 	next_turn()
@@ -339,37 +347,9 @@ func answer(v) -> void:
 ## Called by the game for a D20 dodge roll: shows the die, then the result.
 func on_roll(info: Dictionary) -> void:
 	render()
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Style.box(Color(0.05, 0.04, 0.1, 0.95), Style.GOLD2, 16, 2, 20))
-	var v := VBoxContainer.new()
-	box.add_child(v)
-	var title := Style.title("%s tries to dodge (%s%%)" % [info.who.display_name(), roundi(info.chance * 100)], 20, Style.GOLD1)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title)
-	var num := Style.title("?", 72, Color.WHITE)
-	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(num)
-	var need := Style.label("Needs %s or more" % info.need, 16, Style.MUTED)
-	need.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(need)
-	_fx_layer.add_child(box)
-	box.reset_size()
-	box.position = (size - box.size) / 2
-	for k in 12:
-		num.text = str(1 + randi() % 20)
-		await get_tree().create_timer(0.05 + k * 0.006).timeout
-	num.text = str(info.roll)
-	num.add_theme_color_override("font_color", Style.GOOD if info.ok else Style.BAD)
-	need.text = "Dodged!" if info.ok else "Failed"
-	var tw := create_tween()
-	num.pivot_offset = num.size / 2
-	tw.tween_property(num, "scale", Vector2(1.3, 1.3), 0.1)
-	tw.tween_property(num, "scale", Vector2.ONE, 0.15)
-	await get_tree().create_timer(0.9).timeout
-	box.queue_free()
+	await D20Roll.play(self, info)
 
 
-# ---------------------------------------------------------------- drawing
 func render() -> void:
 	if not is_inside_tree():
 		return
@@ -382,10 +362,10 @@ func render() -> void:
 
 func _clear(c: Node) -> void:
 	for ch in c.get_children():
-		if not ch is HpBar:
-			ch.queue_free()
-		else:
+		if ch is HpBar or ch.has_meta("keep"):
 			c.remove_child(ch)
+		else:
+			ch.queue_free()
 
 
 func key_map(p: Fighter, i: int) -> Dictionary:
@@ -464,7 +444,13 @@ func _render_side(i: int) -> void:
 	var box := _side_boxes[i]
 	_clear(box)
 	var col := Style.P1 if i == 0 else Style.P2
-	_sides[i].add_theme_stylebox_override("panel", Style.box(Style.GLASS, Color(col, 0.55), 14, 2, 12))
+	# web .side: dark glass, a thin border in the player's colour, a thick top edge and a soft glow
+	var sb := Style.box(Color(0.07, 0.063, 0.15, 0.9), Color(col, 0.45), 14, 1, 12)
+	sb.border_width_top = 4
+	sb.border_color = Color(col, 0.6)
+	sb.shadow_color = Color(col, 0.18)
+	sb.shadow_size = 22
+	_sides[i].add_theme_stylebox_override("panel", sb)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	var tag := PanelContainer.new()
@@ -478,20 +464,36 @@ func _render_side(i: int) -> void:
 	box.add_child(head)
 
 	var cv := CardView.new(p.card_id, 0 if p.borrowed else p.skin)
-	cv.custom_minimum_size = Vector2(0, 300)
+	cv.custom_minimum_size = Vector2(0, 380)
 	cv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var cid := p.card_id
 	var csk: int = 0 if p.borrowed else p.skin
 	cv.clicked.connect(func(): main.zoom(cid, csk))
+	cv.foil = 1.0
+	cv.idle_sway = true
+	cv.take_motion(_cards[i])
+	# glow behind the card in the player's colour, red and faster when HP is low
+	var low := p.hp <= p.maxhp * 0.3
+	cv.aura = Color(Style.BAD, 0.55) if low else Color(col, 0.35)
+	cv.aura_pulse = 1.6 if low else 0.5
+	cv.set_status(_status_color(p))
+	cv.set_element(Cards.get_card(p.card_id).get("element"))
 	box.add_child(cv)
+	_cards[i] = cv
 	_bars[i].set_values(p.hp, p.maxhp, p.armor, _temp_hp(p))
 	box.add_child(_bars[i])
 
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
+	var now_chips := []
 	for c in side_chips(p):
-		chips.add_child(Style.chip(c[0], c[1]))
+		var ch := Style.chip(c[0], c[1])
+		chips.add_child(ch)
+		now_chips.append(c[0])
+		if not c[0] in _chips_prev[i]:
+			Fx.defer(ch, Fx.pop)  # web chipIn
+	_chips_prev[i] = now_chips
 	box.add_child(chips)
 	var info := p.info()
 	if not info.is_empty():
@@ -565,6 +567,16 @@ func _render_side(i: int) -> void:
 			w.add_child(l)
 			row.add_child(w)
 		box.add_child(row)
+
+
+## The colour of the most visible status on a fighter, for the glow on its card's edges.
+func _status_color(p: Fighter) -> Color:
+	for st in ["burn", "poison", "para", "soak", "blacken", "holy"]:
+		if p.get(st) > 0:
+			return Color(Style.STATUS_COLORS[st], 0.55)
+	if p.frost_stacks > 0:
+		return Color(Style.STATUS_COLORS.frost, 0.5)
+	return Color(0, 0, 0, 0)
 
 
 func _temp_hp(p: Fighter) -> int:
@@ -668,14 +680,28 @@ func _render_stage() -> void:
 			if phase == "over":
 				var r = result
 				var txt := "Draw!" if r == 0.5 else "%s wins!" % ("Player 1" if r == 1.0 else _names(1))
-				var banner := Style.title(txt, 52, Style.GOLD2)
+				var banner := Style.title(txt.to_upper(), 52, Color.WHITE)
 				banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				banner.add_theme_color_override("font_outline_color", Color("3a1a05"))
-				banner.add_theme_constant_override("outline_size", 8)
+				banner.add_theme_color_override("font_outline_color", Color("6d3a08"))
+				banner.add_theme_constant_override("outline_size", 6)
+				banner.add_theme_color_override("font_shadow_color", Color(1, 0.55, 0.15, 0.5))
+				banner.add_theme_constant_override("shadow_outline_size", 12)
+				banner.add_theme_constant_override("shadow_offset_y", 0)
+				banner.material = ShaderMaterial.new()
+				banner.material.shader = preload("res://ui/gold_text.gdshader")
+				banner.material.set_shader_parameter("shine", -1.0)
+				var asc := Style.title_font.get_ascent(52)
+				banner.resized.connect(func():
+					banner.material.set_shader_parameter("y0", asc - 52 * 0.72)
+					banner.material.set_shader_parameter("y1", asc))
 				st.add_child(banner)
-				banner.pivot_offset = Vector2(300, 30)
-				banner.scale = Vector2(0.6, 0.6)
-				create_tween().tween_property(banner, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				if not _banner_shown:
+					_banner_shown = true
+					Fx.defer(banner, Fx.boom.bind(0.0, 1.25, 0.6))
+					var sw := banner.create_tween()
+					sw.tween_interval(0.6)
+					sw.tween_method(func(x): banner.material.set_shader_parameter("shine", x), -200.0, 900.0, 1.0)
+					sw.tween_callback(func(): banner.material.set_shader_parameter("shine", -1.0))
 				var row := HBoxContainer.new()
 				row.alignment = BoxContainer.ALIGNMENT_CENTER
 				row.add_theme_constant_override("separation", 12)
@@ -721,33 +747,68 @@ func _ready_box(i: int) -> Control:
 	elif ok:
 		v.add_child(_info("READY", col, 28))
 		v.add_child(_info("%s has locked in" % _names(i)))
+		var glow: StyleBoxFlat = p.get_theme_stylebox("panel")
+		glow.shadow_color = Color(col, 0.35)
+		glow.shadow_size = 14
+		if not _ready_prev[i]:
+			Fx.defer(p, Fx.pop.bind(0.92, 0.25, false))  # web readyPop
 	else:
 		v.add_child(_info("…", Color.WHITE, 28))
 		v.add_child(_info("%s is choosing" % _names(i)))
+	_ready_prev[i] = ok
 	return p
 
 
+## The two revealed moves. The row is kept across re-renders of the same turn so its
+## fly-in animation isn't cut short.
 func _reveal_row(with_labels: bool) -> Control:
+	if _reveal_cache and is_instance_valid(_reveal_cache) and _reveal_cache.get_meta("turn") == g.turn \
+			and _reveal_cache.get_meta("moves") == reveal_moves:
+		if with_labels:
+			for k in 2:
+				_reveal_cache.get_meta("labels")[k].text = reveal_moves[k][1]
+		return _reveal_cache
+	if _reveal_cache and is_instance_valid(_reveal_cache):
+		_reveal_cache.queue_free()
 	var row := HBoxContainer.new()
+	row.set_meta("keep", true)
+	row.set_meta("turn", g.turn)
+	row.set_meta("moves", reveal_moves)
+	var labels := []
+	row.set_meta("labels", labels)
+	_reveal_cache = row
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 40)
+	row.add_theme_constant_override("separation", 44)
 	var animate := anim_turn != g.turn
 	anim_turn = g.turn
 	for i in 2:
+		var col := Style.P1 if i == 0 else Style.P2
 		var v := VBoxContainer.new()
-		var hand := Style.label(reveal_moves[i][0], 72)
+		var hand := Style.label(reveal_moves[i][0], 84)
 		hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hand.add_theme_color_override("font_shadow_color", Color(col, 0.8))
+		hand.add_theme_constant_override("shadow_outline_size", 14)
+		hand.add_theme_constant_override("shadow_offset_y", 0)
 		v.add_child(hand)
-		if with_labels:
-			v.add_child(_info(reveal_moves[i][1], Style.P1 if i == 0 else Style.P2, 18))
-		row.add_child(v)
+		var ml := _info(reveal_moves[i][1] if with_labels else " ", col, 18)
+		v.add_child(ml)
+		labels.append(ml)
+		var h := Fx.holder(v)
+		row.add_child(h)
 		if animate:
-			v.modulate.a = 0
-			var tw := create_tween()
-			tw.tween_property(v, "modulate:a", 1.0, 0.25)
+			# web inLeft / inRight: thrown in spinning from the sides
+			var sgn := -1.0 if i == 0 else 1.0
+			Fx.defer(v, Fx.enter.bind(Vector2(180 * sgn, 0), 30.0 * sgn, 0.6, 0.5, 0.0, Tween.TRANS_BACK))
 		if i == 0:
 			var vs := Style.title("VS", 40, Style.GOLD2)
+			vs.add_theme_color_override("font_shadow_color", Color(1, 0.45, 0, 0.9))
+			vs.add_theme_constant_override("shadow_outline_size", 9)
+			vs.add_theme_constant_override("shadow_offset_y", 0)
+			vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row.add_child(vs)
+			if animate:
+				Fx.defer(vs, Fx.boom.bind(0.35))
+				Fx.after(vs, 0.45, func(): Fx.burst(_fx_layer, vs.get_global_rect().get_center() - _fx_layer.get_global_rect().position, 90))
 	return row
 
 
@@ -802,8 +863,11 @@ func _render_ask(st: VBoxContainer) -> void:
 	st.add_child(row)
 
 
-## Floating damage and healing numbers whenever a character's HP changes.
+## Floating damage and healing numbers whenever a character's HP changes, with a hit burst,
+## a red (or green) flash on the card and a shake (web: hpWatch + FX.float).
 func _hp_watch() -> void:
+	if g == null or not is_inside_tree():
+		return
 	var now := [g.a.hp, g.b.hp]
 	if hp_prev.is_empty():
 		hp_prev = now
@@ -812,31 +876,63 @@ func _hp_watch() -> void:
 		var d: int = now[i] - hp_prev[i]
 		if d == 0:
 			continue
-		var side := _sides[i]
-		var l := Style.title(("+%s" % d) if d > 0 else str(d), 56 if absi(d) >= 10 else 40, Style.GOOD if d > 0 else Color("ff5a5a"))
-		l.add_theme_color_override("font_outline_color", Color.BLACK)
-		l.add_theme_constant_override("outline_size", 8)
-		_fx_layer.add_child(l)
-		var start := side.global_position + Vector2(side.size.x / 2 - 40, 200) - global_position
-		l.position = start
-		var tw := create_tween().set_parallel()
-		tw.tween_property(l, "position", start + Vector2(0, -90), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.4)
-		tw.chain().tween_callback(l.queue_free)
-		var flash := Color(1.6, 0.6, 0.6) if d < 0 else Color(0.7, 1.5, 0.8)
-		side.modulate = flash
-		create_tween().tween_property(side, "modulate", Color.WHITE, 0.5)
-		if d < 0:
-			_shake(side)
+		_bars[i].set_values(players()[i].hp, players()[i].maxhp, players()[i].armor, _temp_hp(players()[i]))
+		# numbers on the same side queue up 0.32 s apart so they don't overlap
+		var t := Time.get_ticks_msec() / 1000.0
+		var at := maxf(t, _float_at[i])
+		_float_at[i] = at + 0.32
+		if at > t:
+			Fx.after(self, at - t, _float.bind(i, d))
+		else:
+			_float(i, d)
 	hp_prev = now
 
 
-func _shake(c: Control) -> void:
-	var base := c.position
-	var tw := create_tween()
-	for k in 5:
-		tw.tween_property(c, "position", base + Vector2(randf_range(-8, 8), randf_range(-4, 4)), 0.04)
-	tw.tween_property(c, "position", base, 0.05)
+func _card_rect(i: int) -> Rect2:
+	var c: Control = _cards[i] if _cards[i] and is_instance_valid(_cards[i]) else _sides[i]
+	var r := c.get_global_rect()
+	r.position -= _fx_layer.get_global_rect().position
+	return r
+
+
+func _float(i: int, d: int) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame  # let a fresh render lay out first
+	if not is_inside_tree():
+		return
+	var r := _card_rect(i)
+	var dmg := d < 0
+	var l := Style.title(("+%s" % d) if not dmg else str(d), (30 if absi(d) < 10 else 46) if dmg else 46, Color("ff4b3a") if dmg else Color("5bff9a"))
+	l.add_theme_color_override("font_outline_color", Color("2a0000") if dmg else Color("003318"))
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_shadow_color", Color(1, 0.24, 0.12, 0.8) if dmg else Color(0.24, 1, 0.55, 0.7))
+	l.add_theme_constant_override("shadow_outline_size", 14)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	_fx_layer.add_child(l)
+	l.reset_size()
+	var cpos := Vector2(r.position.x + r.size.x / 2 + randf_range(-0.15, 0.15) * r.size.x, r.position.y + r.size.y * 0.42)
+	l.position = cpos - l.size / 2
+	l.pivot_offset = l.size / 2
+	# web floatUp: pop in big, settle, drift up and fade over 1.4 s
+	l.scale = Vector2.ONE * 0.4
+	l.modulate.a = 0
+	var base := l.position
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 1.0, 0.2)
+	tw.parallel().tween_property(l, "scale", Vector2.ONE * 1.25, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "position", base + Vector2(0, -0.3 * l.size.y), 0.2)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.2)
+	tw.parallel().tween_property(l, "position", base + Vector2(0, -0.4 * l.size.y), 0.2)
+	tw.tween_property(l, "position", base + Vector2(0, -1.6 * l.size.y), 1.0).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_callback(l.queue_free)
+	if dmg:
+		Fx.burst(_fx_layer, Vector2(r.position.x + r.size.x / 2, r.position.y + r.size.y * 0.45))
+		Fx.flash(_fx_layer, r, Color(1, 0.24, 0.16, 0.8), 0.5)
+		Fx.shake(_sides[i])
+	else:
+		Fx.flash(_fx_layer, r, Color(0.35, 1, 0.6, 0.7), 0.7)
 
 
 # ---------------------------------------------------------------- keyboard
@@ -885,3 +981,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			lock_move(i, kmap[k])
 			get_viewport().set_input_as_handled()
 			return
+
+
+func _exit_tree() -> void:
+	if _reveal_cache and is_instance_valid(_reveal_cache) and not _reveal_cache.is_inside_tree():
+		_reveal_cache.free()

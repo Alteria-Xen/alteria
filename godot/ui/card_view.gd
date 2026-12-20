@@ -13,6 +13,27 @@ var _tex: TextureRect
 var _gen: PanelContainer
 static var _cache := {}
 
+## Foil sheen and mouse tilt on the art (big cards). Strength 0 turns it off.
+var foil := 0.0:
+	set(v):
+		foil = v
+		_apply_foil()
+## Sways gently when the mouse isn't on it.
+var idle_sway := false
+var _tilt := Vector2.ZERO
+var _hover := 0.0
+var _seed := randf() * 10.0
+## A soft glow behind the card (player colour in battle). Transparent for none.
+var aura := Color.TRANSPARENT:
+	set(v):
+		aura = v
+		_ensure_aura()
+var _aura_rect: TextureRect
+static var _aura_tex: Texture2D
+var aura_pulse := 1.0  # pulses per second
+var _status := Color(0, 0, 0, 0)
+var _fx: CPUParticles2D
+
 
 static func art_texture(id: String, skin_no := 0) -> Texture2D:
 	var file = null
@@ -40,7 +61,8 @@ func show_card(id: String, skin_no := 0) -> void:
 	card_id = id
 	skin = skin_no
 	for c in get_children():
-		c.queue_free()
+		if c != _fx and c != _aura_rect:
+			c.queue_free()
 	_tex = null
 	_gen = null
 	var tex := art_texture(id, skin_no)
@@ -51,10 +73,96 @@ func show_card(id: String, skin_no := 0) -> void:
 		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_tex)
+		_apply_foil()
 	else:
 		_gen = _generated(Cards.get_card(id))
 		add_child(_gen)
+		_apply_foil()
 	_fit()
+
+
+## Tints the card's edges with a status colour (alpha = strength); transparent clears it.
+func set_status(c: Color) -> void:
+	_status = c
+	if _tex and _tex.material:
+		_tex.material.set_shader_parameter("status_col", c)
+
+
+## Ambient particles around the card for its element (embers for Fire, snow for Ice...).
+func set_element(e) -> void:
+	if _fx:
+		_fx.queue_free()
+		_fx = null
+	if e == null or not ElementFx.has(e):
+		return
+	_fx = ElementFx.make(e)
+	add_child(_fx)
+	_fit()
+
+
+func _ensure_aura() -> void:
+	if _aura_rect == null:
+		_aura_rect = TextureRect.new()
+		var g := Gradient.new()  # stays bright close to the card, then fades
+		g.offsets = PackedFloat32Array([0.0, 0.55, 0.75, 1.0])
+		g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)])
+		if _aura_tex == null:
+			_aura_tex = Fx.radial_texture(g, 128)
+		_aura_rect.texture = _aura_tex
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_aura_rect.material = m
+		_aura_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_aura_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_aura_rect)
+	move_child(_aura_rect, 0)
+	_aura_rect.visible = aura.a > 0
+	_fit()
+
+
+func _apply_foil() -> void:
+	set_process(foil > 0 and _tex != null)
+	if _tex == null:
+		return
+	if foil <= 0:
+		_tex.material = null
+		return
+	if _tex.material == null:
+		_tex.material = ShaderMaterial.new()
+		_tex.material.shader = preload("res://ui/card_foil.gdshader")
+	var t := _tex.texture
+	_tex.material.set_shader_parameter("aspect", float(t.get_width()) / t.get_height())
+	_tex.material.set_shader_parameter("foil", foil)
+	_tex.material.set_shader_parameter("status_col", _status)
+
+
+## Carries the tilt over from the card this one replaces, so a re-render doesn't jolt it.
+func take_motion(from: CardView) -> void:
+	if from and is_instance_valid(from):
+		_tilt = from._tilt
+		_hover = from._hover
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or _tex == null or _tex.material == null:
+		return
+	var r := get_global_rect()
+	var m := get_global_mouse_position()
+	var target := Vector2.ZERO
+	var over := r.has_point(m)
+	if over:
+		target = ((m - r.position) / r.size * 2.0 - Vector2.ONE).clamp(-Vector2.ONE, Vector2.ONE)
+	elif idle_sway:
+		var t := Time.get_ticks_msec() / 1000.0 + _seed
+		target = Vector2(sin(t * 0.7) * 0.35, sin(t * 0.53) * 0.2)
+	var k := clampf(delta * 8.0, 0.0, 1.0)
+	_tilt = _tilt.lerp(target, k)
+	_hover = lerpf(_hover, 1.0 if over else 0.0, k)
+	_tex.material.set_shader_parameter("tilt", _tilt)
+	_tex.material.set_shader_parameter("hover", _hover)
+	if _aura_rect and aura.a > 0:
+		var t := Time.get_ticks_msec() / 1000.0
+		_aura_rect.modulate = Color(aura, aura.a * (0.7 + 0.3 * sin(t * TAU * aura_pulse * 0.5)))
 
 
 func _notification(what: int) -> void:
@@ -67,6 +175,16 @@ func _fit() -> void:
 	if _tex:
 		_tex.position = Vector2.ZERO
 		_tex.size = size
+	if _aura_rect:
+		var aw := minf(size.x, size.y * ASPECT)
+		var ah := aw / ASPECT
+		var ar := Rect2((size - Vector2(aw, ah)) / 2, Vector2(aw, ah)).grow_individual(aw * 0.22, ah * 0.12, aw * 0.22, ah * 0.12)
+		_aura_rect.position = ar.position
+		_aura_rect.size = ar.size
+	if _fx:
+		var cw := minf(size.x, size.y * ASPECT)
+		var ch := cw / ASPECT
+		ElementFx.fit(_fx, Rect2((size - Vector2(cw, ch)) / 2, Vector2(cw, ch)))
 	if _gen:
 		var w := minf(size.x, size.y * ASPECT)
 		var h := w / ASPECT

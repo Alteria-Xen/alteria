@@ -8,7 +8,7 @@ const GOLD1 := Color("fff1b8")
 const GOLD2 := Color("f2c14e")
 const GOLD3 := Color("b9781c")
 const GOLD4 := Color("6d410d")
-const GLASS := Color(0.063, 0.055, 0.133, 0.82)
+const GLASS := Color(0.063, 0.055, 0.133, 0.88)
 const GLASS2 := Color(0.11, 0.094, 0.22, 0.88)
 const EDGE := Color(0.95, 0.76, 0.31, 0.35)
 const P1 := Color("5fb4ff")
@@ -75,41 +75,7 @@ static func make_theme() -> Theme:
 
 ## A big gold menu button. `alt` makes it blue.
 static func gold_button(text: String, sub := "", alt := false) -> Button:
-	var b := Button.new()
-	b.text = text.to_upper() if sub == "" else "%s\n%s" % [text.to_upper(), sub]
-	b.custom_minimum_size = Vector2(440, 64 if sub else 52)
-	b.add_theme_font_override("font", title_font)
-	b.add_theme_font_size_override("font_size", 20)
-	var top := Color("ffe9a6") if not alt else Color("e6ecff")
-	var bot := Color("c97d1a") if not alt else Color("3c52a8")
-	var edge := GOLD4 if not alt else Color("1d2a66")
-	var ink := Color("3b1d04") if not alt else Color("0d1640")
-	var n := _grad_box(top, bot, edge)
-	var h := _grad_box(top.lightened(0.15), bot.lightened(0.15), GOLD1 if not alt else Color("d0dcff"))
-	for k in [["normal", n], ["hover", h], ["pressed", n], ["focus", StyleBoxEmpty.new()]]:
-		b.add_theme_stylebox_override(k[0], k[1])
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, ink)
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	return b
-
-
-static func _grad_box(top: Color, bot: Color, edge: Color) -> StyleBoxTexture:
-	var g := Gradient.new()
-	g.set_color(0, top)
-	g.set_color(1, bot)
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill_from = Vector2(0, 0)
-	tex.fill_to = Vector2(0, 1)
-	tex.width = 8
-	tex.height = 64
-	var s := StyleBoxTexture.new()
-	s.texture = tex
-	s.set_content_margin_all(8)
-	# a thin edge drawn by a second box is overkill here; the gradient carries the look
-	s.modulate_color = Color.WHITE
-	return s
+	return GoldButton.new(text, sub, alt)
 
 
 static func label(text: String, size := 17, color := INK, font: Font = null) -> Label:
