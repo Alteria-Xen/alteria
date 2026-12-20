@@ -390,6 +390,7 @@ func _apply_one(a: Dictionary) -> void:
 			main.picks = [str(pk[0]), str(pk[1])]
 			main.skins = [_skin(pk[0], sk[0]), _skin(pk[1], sk[1])]
 			post = [null, null]
+			game_no += 1  # like the web game: every battle start counts
 			main.start_battle()
 		"pick":
 			var i := int(d.get("i", 0))
@@ -467,6 +468,8 @@ func pump() -> void:
 		if role == "host" and applied == history.size() and not inbox.is_empty():
 			var x: Dictionary = inbox.pop_front()
 			if not valid(x.r, x.from):
+				if OS.get_environment("ALTERIA_NET_DEBUG") != "":
+					print("NET drop ", x.r, " from ", x.from, " stamp ", stamp())
 				continue
 			var a := {"seq": history.size(), "rid": x.r.rid, "type": x.r.type, "d": x.r.get("d", {})}
 			history.append(a)
