@@ -14,6 +14,8 @@ var phase := ""
 var locked := [null, null]
 var preds := [null, null]
 var pred_step := [false, false]
+var cready := [false, false]  # phones: this player pressed Continue to moves
+var nready := [false, false]  # phones: this player pressed Next turn
 var asking := {}  # {p, q, prev}
 var reveal_moves = null
 var pending_result = null
@@ -35,6 +37,7 @@ var _stage: VBoxContainer
 var _log: RichTextLabel
 var _turn_label: Label
 var _fx_layer: Control
+var _couch_mini: Control
 
 
 func _init(m) -> void:
@@ -43,6 +46,10 @@ func _init(m) -> void:
 
 func is_ai(i: int) -> bool:
 	return main.vs_ai() and i == 1
+
+
+func couch() -> bool:
+	return main.mode == "couch"
 
 
 func players() -> Array:
@@ -66,20 +73,28 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	bar.add_child(row)
 	var back := Button.new()
-	back.text = "← Characters"
+	back.text = "← New characters" if couch() else "← Characters"
 	back.pressed.connect(func():
 		main.picks = ["", ""]
-		main.start_select(0))
+		if couch():
+			main.couch.lobby()
+		else:
+			main.start_select(0))
 	row.add_child(back)
 	var mode_txt: String
 	match main.mode:
 		"pvp":
 			mode_txt = "Two players · P1 keys A S D F · P2 keys J K L ;"
+		"couch":
+			mode_txt = "Phones as controllers · pick moves on your phones"
 		_:
 			mode_txt = "Vs AI%s · your keys A S D F, or click a move" % (" (easy)" if main.mode == "aieasy" else "")
 	var ml := Style.label(mode_txt, 15, Style.MUTED)
 	ml.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(ml)
+	if couch():
+		_couch_mini = CouchMini.new(main.couch)
+		row.add_child(_couch_mini)
 	_turn_label = Style.title("Turn 0", 24)
 	row.add_child(_turn_label)
 
@@ -181,6 +196,8 @@ func optional(i: int) -> Array:
 
 func next_turn() -> void:
 	turn_log_start = g.logs.size()
+	cready = [false, false]
+	nready = [false, false]
 	var r = g.begin_turn()
 	if r != null:
 		return game_over(r)
@@ -208,6 +225,32 @@ func after_choices() -> void:
 	if main.vs_ai():
 		locked[1] = "AI"  # the AI decides at reveal, after the human's abilities
 	render()
+
+
+## "Continue to moves". With phones each player continues on their own phone, unless
+## forced from the main screen.
+func cont(i: int, force: bool) -> void:
+	if phase != "choices":
+		return
+	if not couch() or force:
+		return after_choices()
+	cready[i] = true
+	if (cready[0] or required(0).is_empty()) and (cready[1] or required(1).is_empty()):
+		after_choices()
+	else:
+		render()
+
+
+## "Next turn" after a reveal. With phones both players press it, unless forced here.
+func next(i: int, force: bool) -> void:
+	if phase != "reveal":
+		return
+	if couch() and not force:
+		nready[i] = true
+		if not (nready[0] and nready[1]):
+			render()
+			return
+	continue_reveal()
 
 
 func pick_choice(i: int, id: String) -> void:
@@ -358,6 +401,8 @@ func render() -> void:
 		_render_side(i)
 	_render_stage()
 	_hp_watch()
+	if couch() and main.couch:
+		main.couch.push()
 
 
 func _clear(c: Node) -> void:
@@ -382,7 +427,7 @@ func key_map(p: Fighter, i: int) -> Dictionary:
 
 
 func can_control(i: int) -> bool:
-	return not is_ai(i)
+	return not is_ai(i) and not couch()
 
 
 func side_chips(p: Fighter) -> Array:
@@ -407,20 +452,20 @@ func side_chips(p: Fighter) -> Array:
 	else:
 		txt = "Block disabled"
 	var good: bool = p.can_block() or (p.speed != null and (p.dodges_left or p.speed[0] != "count"))
-	out.append([txt, Style.GOOD if good else Style.BAD])
+	out.append([txt, Style.GOOD if good else Style.BAD, "good" if good else "bad"])
 	if p.no_dodge and p.speed != null:
-		out.append(["No dodge %s" % p.no_dodge, Style.BAD])
+		out.append(["No dodge %s" % p.no_dodge, Style.BAD, "bad"])
 	for st in Rules.STATUSES:
 		if p.get(st) > 0:
-			out.append(["%s %s %s" % [Style.STATUS_ICON.get(st, ""), Rules.STATUS_NAMES[st], p.get(st)], Style.STATUS_COLORS[st]])
+			out.append(["%s %s %s" % [Style.STATUS_ICON.get(st, ""), Rules.STATUS_NAMES[st], p.get(st)], Style.STATUS_COLORS[st], st])
 	if p.cursed:
-		out.append(["Cursed: %s" % Rules.MOVE_NAMES[p.cursed], Style.BAD])
+		out.append(["Cursed: %s" % Rules.MOVE_NAMES[p.cursed], Style.BAD, "bad"])
 	for m in p.disabled:
-		out.append(["%s disabled %s" % [Rules.MOVE_NAMES[m], p.disabled[m]], Style.BAD])
+		out.append(["%s disabled %s" % [Rules.MOVE_NAMES[m], p.disabled[m]], Style.BAD, "bad"])
 	if p.extra_taken:
-		out.append(["+%s taken" % p.extra_taken, Style.BAD])
+		out.append(["+%s taken" % p.extra_taken, Style.BAD, "bad"])
 	if p.dmg_reduction:
-		out.append(["-%s taken" % p.dmg_reduction, Style.GOOD])
+		out.append(["-%s taken" % p.dmg_reduction, Style.GOOD, "good"])
 	if p.frost_stacks > 0:
 		var fx := []
 		if p.speed != null and p.speed[0] == "chance":
@@ -431,12 +476,30 @@ func side_chips(p: Fighter) -> Array:
 			fx.append("5 dmg/turn (%s left)" % p.frostbite)
 		if p.frost_stacks >= 3:
 			fx.append("attacks -5")
-		out.append(["❄️ Frost %s/3: %s" % [p.frost_stacks, ", ".join(PackedStringArray(fx))], Style.STATUS_COLORS.frost])
+		out.append(["❄️ Frost %s/3: %s" % [p.frost_stacks, ", ".join(PackedStringArray(fx))], Style.STATUS_COLORS.frost, "frost"])
 	if p.card.get("chaos", false):
-		out.append(["Chaos: no Holy or Blacken", Style.GOLD1])
+		out.append(["Chaos: no Holy or Blacken", Style.GOLD1, ""])
 	if not p.ab() and not p.unnegatable():
-		out.append(["Abilities off", Style.BAD])
+		out.append(["Abilities off", Style.BAD, "bad"])
 	return out
+
+
+## The moves to show for a character: the ones it can use now, plus the basic ones it
+## can't use right now (greyed out).
+static func shown_moves(p: Fighter) -> Array:
+	var avail := p.moves()
+	var shown := avail.duplicate()
+	var has_pairs := avail.any(func(m): return m.length() == 2 and m[0] != "B")
+	var has_block_combo := avail.any(func(m): return m.length() == 2 and m[0] == "B")
+	for m in ["R", "P", "S", "B"]:
+		if m in avail:
+			continue
+		if m != "B" and has_pairs:
+			continue
+		if m == "B" and (p.speed != null or p.noblock or has_block_combo):
+			continue
+		shown.append(m)
+	return shown
 
 
 func _render_side(i: int) -> void:
@@ -507,17 +570,7 @@ func _render_side(i: int) -> void:
 	mv.add_theme_constant_override("v_separation", 6)
 	var kmap := key_map(p, i)
 	var avail := p.moves()
-	var shown := avail.duplicate()
-	var has_pairs := avail.any(func(m): return m.length() == 2 and m[0] != "B")
-	var has_block_combo := avail.any(func(m): return m.length() == 2 and m[0] == "B")
-	for m in ["R", "P", "S", "B"]:
-		if m in avail:
-			continue
-		if m != "B" and has_pairs:
-			continue
-		if m == "B" and (p.speed != null or p.noblock or has_block_combo):
-			continue
-		shown.append(m)
+	var shown := shown_moves(p)
 	var can_click: bool = phase == "input" and locked[i] == null and can_control(i) and not pred_step[i]
 	for m in shown:
 		var on: bool = m in avail
@@ -637,9 +690,11 @@ func _render_stage() -> void:
 					var cid: String = c.id
 					b.pressed.connect(func(): pick_choice(i, cid))
 					st.add_child(b)
-			st.add_child(_primary("Continue to moves  [Space]", after_choices))
+			st.add_child(_primary("Continue to moves  [Space]", cont.bind(0, true)))
 		"ask":
 			_render_ask(st)
+			if couch():
+				st.add_child(_info("Answer on your phone (or here)."))
 		"resolving":
 			if reveal_moves:
 				st.add_child(_reveal_row(false))
@@ -661,6 +716,8 @@ func _render_stage() -> void:
 			st.add_child(row)
 			if main.mode == "pvp":
 				st.add_child(_info("P1: A S D F + 1–6   ·   P2: J K L ; + 7–="))
+			elif couch():
+				st.add_child(_info("Pick your move on your phone. Moves stay secret until both are locked in."))
 		"reveal", "over":
 			if reveal_moves:
 				st.add_child(_reveal_row(true))
@@ -711,16 +768,24 @@ func _render_stage() -> void:
 				nc.text = "New characters"
 				nc.pressed.connect(func():
 					main.picks = ["", ""]
-					main.start_select(0))
+					if couch():
+						main.couch.lobby()
+					else:
+						main.start_select(0))
 				row.add_child(nc)
 				var mm := Button.new()
 				mm.text = "Menu"
-				mm.pressed.connect(main.show_menu)
+				mm.pressed.connect(func():
+					if couch():
+						main.couch.stop()
+					main.show_menu())
 				row.add_child(mm)
 				st.add_child(row)
 				reveal_moves = null
 			else:
-				st.add_child(_primary("Next turn  [Space]", continue_reveal))
+				st.add_child(_primary("Next turn  [Space]", next.bind(0, true)))
+				if couch() and (nready[0] or nready[1]):
+					st.add_child(_info("Waiting for %s to press Next turn on their phone…" % _names(0 if not nready[0] else 1)))
 
 
 func _ready_box(i: int) -> Control:
@@ -732,7 +797,10 @@ func _ready_box(i: int) -> Control:
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	p.add_child(v)
-	if pred_step[i]:
+	if pred_step[i] and couch():
+		v.add_child(_info("Predict…", Color.WHITE, 26))
+		v.add_child(_info("%s is making a prediction on their phone" % _names(i)))
+	elif pred_step[i]:
 		v.add_child(_info("Predict…", Color.WHITE, 26))
 		var K := keys_for(i)
 		v.add_child(_info("Compass Needle: guess their move\n%s Rock  %s Paper  %s Scissors  %s Block\n%s no prediction" % [K.R.to_upper(), K.P.to_upper(), K.S.to_upper(), K.B.to_upper(), K.extra[0]], Style.MUTED, 14))
@@ -970,11 +1038,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		match phase:
 			"choices":
-				after_choices()
+				cont(0, true)
 			"freehit":
 				do_free_hit()
 			"reveal":
-				continue_reveal()
+				next(0, true)
 		return
 	if phase != "input" or k == "":
 		return

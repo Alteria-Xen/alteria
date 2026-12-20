@@ -63,8 +63,7 @@ func _ready() -> void:
 	_button(col, "Two Players", "One keyboard, hidden picks", func(): _start("pvp"))
 	_button(col, "Vs AI", "Plays the simulator's best mix", func(): _start("ai"))
 	_button(col, "Vs AI (Easy)", "Picks moves at random", func(): _start("aieasy"))
-	var ph := _button(col, "Phone Controllers", "Coming soon to this version", func(): pass)
-	ph.disabled = true
+	_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
 	var on := _button(col, "Online With A Friend", "Coming soon to this version", func(): pass)
 	on.disabled = true
 	_button(col, "Quit", "", func(): get_tree().quit(), true)

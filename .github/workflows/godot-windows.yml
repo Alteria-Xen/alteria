@@ -47,6 +47,7 @@ jobs:
           mkdir -p godot/export/windows
           ./godot-bin --headless --path godot --export-release "Windows Desktop" export/windows/Alteria.exe
           test -s godot/export/windows/Alteria.exe
+          test -s godot/export/windows/libwebrtc_native.windows.template_release.x86_64.dll
 
       - uses: actions/upload-artifact@v4
         with:

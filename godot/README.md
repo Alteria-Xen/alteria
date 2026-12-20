@@ -7,14 +7,25 @@ which keeps working until the switch.
 
 Open this folder in Godot 4.8 and press Play (F5), or grab the Windows build: every pull request
 and every change on main that touches `godot/` builds `Alteria.exe` on GitHub (Actions tab, "Godot Windows build", then the
-`Alteria-windows` download at the bottom of the run). The zip holds a single `Alteria.exe`.
+`Alteria-windows` download at the bottom of the run). The zip holds `Alteria.exe` and the
+WebRTC library it needs for phones and online play; keep them in the same folder.
 
 Modes: two players on one keyboard (P1 `A S D F` plus `1`-`6`, P2 `J K L ;` plus `7`-`=`,
 picks stay hidden until both lock in), vs AI, and vs AI (easy). `Space` or `Enter` moves on
-after a reveal. Phone controllers and online play are still to come.
+after a reveal.
+
+Phone controllers: the game shows a QR code and a room code. Each player scans it, which opens
+the phone page of the web version (`pad.html` on the public site), picks a character there and
+plays moves in secret on the phone. The phones connect straight to the game (peer-to-peer
+through the free PeerJS server, the same way as the web version), so no accounts are needed.
+
+The network code lives in `net/`: `peer_link.gd` and `peer_conn.gd` (a PeerJS-compatible
+peer using WebRTC from `addons/webrtc_native`), `binary_pack.gd` (the PeerJS message format),
+`qr.gd` (QR codes) and `couch_host.gd` (the phone-controller room, the same messages as
+`js/couch.js`). `tests/net/README.md` explains how to test phones without the internet.
 
 The screens live in `ui/`: `main.gd` (switches screens and the card zoom), `menu_screen.gd`,
-`select_screen.gd`, `battle_screen.gd`, `card_view.gd` (a card picture, or a drawn card for
+`select_screen.gd`, `battle_screen.gd`, `couch_screen.gd` (the phone lobby), `card_view.gd` (a card picture, or a drawn card for
 characters without art, with foil and tilt from `card_foil.gdshader`), `hp_bar.gd`, `style.gd`
 (colours, fonts), `gold_button.gd` (the big menu buttons), `arena.gd` with `background.gdshader`
 (the animated vault behind every screen), `d20.gd` (the dodge roll), `element_aura.gd` (the card

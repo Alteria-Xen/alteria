@@ -2,12 +2,13 @@
 ## Screens: menu -> character select (P1, then P2) -> battle.
 extends Control
 
-var mode := "pvp"  # "pvp" (one keyboard), "ai", "aieasy"
+var mode := "pvp"  # "pvp" (one keyboard), "ai", "aieasy", "couch" (phones)
 var picks := ["", ""]
 var skins := [0, 0]
 var screen: Control
 var _zoom: Control
 var arena: Arena
+var couch: CouchHost  # phone controllers; lives across screens
 
 
 func _ready() -> void:
@@ -16,6 +17,8 @@ func _ready() -> void:
 	arena = Arena.new()
 	add_child(arena)
 	Cards.load_all()
+	couch = CouchHost.new(self)
+	add_child(couch)
 	show_menu()
 
 
@@ -42,8 +45,19 @@ func set_screen(c: Control) -> void:
 
 
 func show_menu() -> void:
+	if couch.active:
+		couch.stop()
 	arena.set_mode("menu")
 	set_screen(MenuScreen.new(self))
+
+
+## The phone-controller lobby: QR code, room code and the two seats.
+## fresh: start a new room (from the menu); otherwise keep the room and phones.
+func show_couch(fresh := false) -> void:
+	if fresh or not couch.active:
+		couch.start()
+	arena.set_mode("select")
+	set_screen(CouchScreen.new(self))
 
 
 func start_select(who: int) -> void:
