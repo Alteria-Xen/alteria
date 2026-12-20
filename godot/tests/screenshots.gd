@@ -36,12 +36,12 @@ func _run() -> void:
 	await process_frame
 	main.screen._select("toga", 1)
 	await _shot("2_select")
-	main.picks = ["goku", "khion"]
+	main.picks = ["destroyah", "khion"]
 	main.start_battle()
 	await _shot("3_battle")
 	var b = main.screen
-	b.lock_move(0, "R")
-	b.lock_move(1, "S")
+	b.lock_move(0, "S")
+	b.lock_move(1, "R")
 	await _wait(0.5)
 	await _shot("4_reveal_mid", 1)
 	await _wait(0.6)

@@ -778,22 +778,36 @@ func _reveal_row(with_labels: bool) -> Control:
 	row.set_meta("labels", labels)
 	_reveal_cache = row
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 44)
+	row.add_theme_constant_override("separation", 16)
 	var animate := anim_turn != g.turn
 	anim_turn = g.turn
 	for i in 2:
 		var col := Style.P1 if i == 0 else Style.P2
 		var v := VBoxContainer.new()
+		# the hand sits on a soft glow in the player's colour (web: drop-shadow glow)
+		var hb := Control.new()
+		hb.custom_minimum_size = Vector2(220, 120)
+		var glow := TextureRect.new()
+		glow.texture = Fx.glow_texture()
+		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		glow.modulate = Color(col, 0.55)
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		glow.material = add
+		glow.position = Vector2(40, -10)
+		glow.size = Vector2(140, 140)
+		hb.add_child(glow)
 		var hand := Style.label(reveal_moves[i][0], 84)
 		hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hand.add_theme_color_override("font_shadow_color", Color(col, 0.8))
-		hand.add_theme_constant_override("shadow_outline_size", 14)
-		hand.add_theme_constant_override("shadow_offset_y", 0)
-		v.add_child(hand)
+		hand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hand.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hb.add_child(hand)
+		v.add_child(hb)
 		var ml := _info(reveal_moves[i][1] if with_labels else " ", col, 18)
 		v.add_child(ml)
 		labels.append(ml)
 		var h := Fx.holder(v)
+		h.custom_minimum_size.x = 220  # both sides the same width, so VS stays in the middle
 		row.add_child(h)
 		if animate:
 			# web inLeft / inRight: thrown in spinning from the sides
@@ -805,6 +819,9 @@ func _reveal_row(with_labels: bool) -> Control:
 			vs.add_theme_constant_override("shadow_outline_size", 9)
 			vs.add_theme_constant_override("shadow_offset_y", 0)
 			vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vs.custom_minimum_size = Vector2(90, 120)
+			vs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(vs)
 			if animate:
 				Fx.defer(vs, Fx.boom.bind(0.35))

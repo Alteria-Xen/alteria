@@ -32,7 +32,7 @@ var _aura_rect: TextureRect
 static var _aura_tex: Texture2D
 var aura_pulse := 1.0  # pulses per second
 var _status := Color(0, 0, 0, 0)
-var _fx: CPUParticles2D
+var _fx: Node2D
 
 
 static func art_texture(id: String, skin_no := 0) -> Texture2D:
