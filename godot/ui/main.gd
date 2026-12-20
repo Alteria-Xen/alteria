@@ -66,6 +66,7 @@ func zoom(id: String, skin := 0) -> void:
 	var cv := CardView.new(id, skin)
 	cv.foil = 1.0
 	cv.idle_sway = true
+	cv.set_element(Cards.get_card(id).get("element"))
 	cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cv.offset_top = 40
 	cv.offset_bottom = -40

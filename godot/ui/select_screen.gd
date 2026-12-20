@@ -266,6 +266,7 @@ func _render_detail() -> void:
 	cv.custom_minimum_size = Vector2(0, 520)
 	cv.foil = 1.0
 	cv.idle_sway = true
+	cv.set_element(c.get("element"))
 	cv.clicked.connect(func(): main.zoom(sel, sel_skin))
 	cv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_detail.add_child(cv)

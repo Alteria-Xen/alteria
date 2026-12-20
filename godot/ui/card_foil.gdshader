@@ -8,8 +8,28 @@ uniform float foil = 1.0;         // overall strength of the holo effect
 uniform float hover = 0.0;        // 0..1, stronger shine while the mouse is on the card
 uniform float aspect = 0.706;     // card width / height
 uniform float inset = 0.045;      // room left around the card for the tilt
-uniform vec4 status_col = vec4(0.0);  // a status effect glowing from the card's edges (alpha = strength)
+uniform vec4 status_col = vec4(0.0);
+// element aura (ui/element_aura.gd): inner edge glows, a bottom glow, and the drawn effects
+uniform vec4 g1_col = vec4(0.0);
+uniform vec2 g1 = vec2(6.0, 40.0);   // spread, blur (card-maker px)
+uniform vec4 g2_col = vec4(0.0);
+uniform vec2 g2 = vec2(2.0, 12.0);
+uniform vec4 bot_col = vec4(0.0);
+uniform float bot_h = 80.0;
+uniform int glow_anim = 0;          // 0 pulse, 1 flicker, 2 hue cycle
+uniform float glow_period = 3.0;
+uniform sampler2D overlay : filter_linear;
+uniform float overlay_on = 0.0;
+uniform float overlay_add = 1.0;    // 1: the effects add light; 0: they cover (dark smoke)  // a status effect glowing from the card's edges (alpha = strength)
 
+vec3 hue_rot(vec3 c, float a) {
+	const vec3 k = vec3(0.57735);
+	float ca = cos(a);
+	return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca);
+}
+float inset_glow(float d, vec2 sb) {
+	return d < sb.x ? 1.0 : pow(clamp(1.0 - (d - sb.x) / sb.y, 0.0, 1.0), 2.0);
+}
 vec3 hue(float h) {
 	return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
 }
@@ -58,6 +78,30 @@ void fragment() {
 		}
 		// the side tilted away is a touch darker
 		c.rgb *= 1.0 - 0.12 * clamp(dot(cc, vec2(tilt.x, -tilt.y)), -1.0, 1.0);
+		// element aura: inner edge glows (card-maker inset box-shadows), then the drawn effects
+		if (g1_col.a > 0.0) {
+			float d = min(min(uv.x, 1.0 - uv.x) * 724.0, min(uv.y, 1.0 - uv.y) * 1024.0);
+			float ph = fract(TIME / glow_period);
+			float A = 0.55 + 0.45 * (0.5 - 0.5 * cos(ph * 6.2832));
+			float hr = 0.0;
+			if (glow_anim == 1) {
+				float k5 = ph * 5.0;
+				int i = int(floor(k5));
+				float v0 = i == 0 ? 0.8 : i == 1 ? 1.0 : i == 2 ? 0.6 : i == 3 ? 0.95 : 0.7;
+				float v1 = i == 0 ? 1.0 : i == 1 ? 0.6 : i == 2 ? 0.95 : i == 3 ? 0.7 : 0.8;
+				A = mix(v0, v1, fract(k5));
+			} else if (glow_anim == 2) {
+				A = 1.0;
+				hr = ph * 6.2832;
+			}
+			c.rgb = mix(c.rgb, hue_rot(g1_col.rgb, hr), g1_col.a * inset_glow(d, g1) * A);
+			if (g2_col.a > 0.0) c.rgb = mix(c.rgb, hue_rot(g2_col.rgb, hr), g2_col.a * inset_glow(d, g2) * A);
+			if (bot_col.a > 0.0) c.rgb = mix(c.rgb, bot_col.rgb, bot_col.a * pow(clamp(1.0 - (1.0 - uv.y) * 1024.0 / bot_h, 0.0, 1.0), 1.5) * A);
+		}
+		if (overlay_on > 0.5) {
+			vec4 ov = texture(overlay, uv);
+			c.rgb = overlay_add > 0.5 ? c.rgb + ov.rgb : c.rgb * (1.0 - ov.a) + ov.rgb;
+		}
 		// status glow from the edges, flickering (burn, poison, frost...)
 		if (status_col.a > 0.0) {
 			vec2 e = abs(cc) / vec2(aspect, 1.0);

@@ -17,8 +17,8 @@ The screens live in `ui/`: `main.gd` (switches screens and the card zoom), `menu
 `select_screen.gd`, `battle_screen.gd`, `card_view.gd` (a card picture, or a drawn card for
 characters without art, with foil and tilt from `card_foil.gdshader`), `hp_bar.gd`, `style.gd`
 (colours, fonts), `gold_button.gd` (the big menu buttons), `arena.gd` with `background.gdshader`
-(the animated vault behind every screen), `d20.gd` (the dodge roll), `element_fx.gd` (particles
-around battle cards, one look per element) and `fx.gd` (shared animations: fly-ins, pops,
+(the animated vault behind every screen), `d20.gd` (the dodge roll), `element_aura.gd` (the card
+maker's element auras: flames, water flow, frost, lightning, poison mist, light rays, dark smoke) and `fx.gd` (shared animations: fly-ins, pops,
 shakes, flashes and hit bursts).
 
 ## Characters

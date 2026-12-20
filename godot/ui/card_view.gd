@@ -32,7 +32,8 @@ var _aura_rect: TextureRect
 static var _aura_tex: Texture2D
 var aura_pulse := 1.0  # pulses per second
 var _status := Color(0, 0, 0, 0)
-var _fx: Node2D
+var _fx: Node
+var _element = null
 
 
 static func art_texture(id: String, skin_no := 0) -> Texture2D:
@@ -88,16 +89,58 @@ func set_status(c: Color) -> void:
 		_tex.material.set_shader_parameter("status_col", c)
 
 
-## Ambient particles around the card for its element (embers for Fire, snow for Ice...).
+## The card maker's element aura for this card's element (flames, frost, lightning...).
 func set_element(e) -> void:
+	_element = e
 	if _fx:
 		_fx.queue_free()
 		_fx = null
-	if e == null or not ElementFx.has(e):
+	var looks := ElementAura.looks_for(e)
+	if looks.is_empty():
+		_apply_element()
 		return
-	_fx = ElementFx.make(e)
-	add_child(_fx)
-	_fit()
+	var vp := SubViewport.new()
+	vp.transparent_bg = true
+	vp.size = Vector2i(362, 512)  # half the card maker's 724 x 1024
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.disable_3d = true
+	var aura_fx := ElementAura.new(e)
+	aura_fx.size = Vector2(vp.size)
+	vp.add_child(aura_fx)
+	_fx = vp
+	add_child(vp)
+	_apply_element()
+
+
+func _apply_element() -> void:
+	if _tex == null or _tex.material == null:
+		return
+	var m: ShaderMaterial = _tex.material
+	var looks := ElementAura.looks_for(_element)
+	m.set_shader_parameter("overlay_on", 1.0 if _fx else 0.0)
+	if _fx:
+		m.set_shader_parameter("overlay", (_fx as SubViewport).get_texture())
+		m.set_shader_parameter("overlay_add", 0.0 if looks == ["dark"] else 1.0)
+	var g = ElementAura.GLOW.get(looks[0]) if not looks.is_empty() else null
+	if g == null:
+		m.set_shader_parameter("g1_col", Color(0, 0, 0, 0))
+		return
+	m.set_shader_parameter("g1_col", g.g1[0])
+	m.set_shader_parameter("g1", Vector2(g.g1[1], g.g1[2]))
+	var second = g.get("g2")
+	if looks.size() > 1:
+		second = ElementAura.GLOW[looks[1]].g1
+	m.set_shader_parameter("g2_col", second[0] if second else Color(0, 0, 0, 0))
+	if second:
+		m.set_shader_parameter("g2", Vector2(second[1], second[2]))
+	var b = g.get("bottom")
+	if b == null and looks.size() > 1:
+		b = ElementAura.GLOW[looks[1]].get("bottom")
+	m.set_shader_parameter("bot_col", b[0] if b else Color(0, 0, 0, 0))
+	if b:
+		m.set_shader_parameter("bot_h", b[1])
+	m.set_shader_parameter("glow_anim", g.anim)
+	m.set_shader_parameter("glow_period", g.period)
 
 
 func _ensure_aura() -> void:
@@ -134,6 +177,7 @@ func _apply_foil() -> void:
 	_tex.material.set_shader_parameter("aspect", float(t.get_width()) / t.get_height())
 	_tex.material.set_shader_parameter("foil", foil)
 	_tex.material.set_shader_parameter("status_col", _status)
+	_apply_element()
 
 
 ## Carries the tilt over from the card this one replaces, so a re-render doesn't jolt it.
@@ -181,10 +225,6 @@ func _fit() -> void:
 		var ar := Rect2((size - Vector2(aw, ah)) / 2, Vector2(aw, ah)).grow_individual(aw * 0.22, ah * 0.12, aw * 0.22, ah * 0.12)
 		_aura_rect.position = ar.position
 		_aura_rect.size = ar.size
-	if _fx:
-		var cw := minf(size.x, size.y * ASPECT)
-		var ch := cw / ASPECT
-		ElementFx.fit(_fx, Rect2((size - Vector2(cw, ch)) / 2, Vector2(cw, ch)))
 	if _gen:
 		var w := minf(size.x, size.y * ASPECT)
 		var h := w / ASPECT
