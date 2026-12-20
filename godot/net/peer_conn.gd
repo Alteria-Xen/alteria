@@ -134,7 +134,7 @@ func _receive(pkt: PackedByteArray, was_string: bool) -> void:
 			var pd = m.__peerData
 			if pd is Dictionary:
 				if pd.get("type") == "close":
-					close()
+					close(false)
 				return
 			var c: Dictionary = _chunks.get(pd, {"data": [], "count": 0, "total": int(m.get("total", 1))})
 			if c.data.is_empty():
@@ -160,7 +160,7 @@ func _receive(pkt: PackedByteArray, was_string: bool) -> void:
 
 
 func send(msg) -> void:
-	if not is_open or dc == null:
+	if not is_open or dc == null or dc.get_ready_state() != WebRTCDataChannel.STATE_OPEN:
 		return
 	if serialization == "json":
 		dc.put_packet(JSON.stringify(msg).to_utf8_buffer())
@@ -172,10 +172,10 @@ func send(msg) -> void:
 		_chunk_id += 1
 
 
-func close() -> void:
+func close(say_bye := true) -> void:
 	if _dead:
 		return
-	if is_open and dc:
+	if say_bye and is_open and dc and dc.get_ready_state() == WebRTCDataChannel.STATE_OPEN:
 		send({"__peerData": {"type": "close"}})  # how PeerJS says goodbye
 	_dead = true
 	is_open = false

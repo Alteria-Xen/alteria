@@ -14,6 +14,7 @@ var phase := ""
 var locked := [null, null]
 var preds := [null, null]
 var pred_step := [false, false]
+var _net := false  # running an action from the online room
 var cready := [false, false]  # phones: this player pressed Continue to moves
 var nready := [false, false]  # phones: this player pressed Next turn
 var asking := {}  # {p, q, prev}
@@ -38,6 +39,7 @@ var _log: RichTextLabel
 var _turn_label: Label
 var _fx_layer: Control
 var _couch_mini: Control
+var _net_banner: Label
 
 
 func _init(m) -> void:
@@ -52,12 +54,56 @@ func couch() -> bool:
 	return main.mode == "couch"
 
 
+func online() -> bool:
+	return main.mode == "online"
+
+
+## This screen's own player: online, which player you are; otherwise Player 1.
+func me() -> int:
+	return main.online.me if online() else 0
+
+
+## Online, a player's action goes to the room first and runs once the host has put it in
+## order (see net/online.gd). Returns true if it was sent instead of run.
+func _send(type: String, d: Dictionary) -> bool:
+	if online() and not _net:
+		main.online.act(type, d)
+		return true
+	return false
+
+
+## Runs an action from the online room's log.
+func apply_net(type: String, d: Dictionary) -> void:
+	_net = true
+	match type:
+		"choice":
+			pick_choice(int(d.get("i", 0)), str(d.get("id", "")))
+		"cont":
+			cont(int(d.get("i", 0)), false)
+		"abil":
+			use_ability(int(d.get("i", 0)), str(d.get("id", "")))
+		"lock":
+			var i := int(d.get("i", 0))
+			if phase == "input" and locked[i] == null:
+				locked[i] = str(d.get("m"))
+				preds[i] = d.get("pred")
+				pred_step[i] = false
+				check_both_locked()
+		"free":
+			do_free_hit()
+		"ans":
+			answer(d.get("v"))
+		"next":
+			next(int(d.get("i", 0)), false)
+	_net = false
+
+
 func players() -> Array:
 	return [g.a, g.b]
 
 
 func keys_for(i: int) -> Dictionary:
-	return P1KEYS if i == 0 else P2KEYS
+	return P1KEYS if i == 0 or online() else P2KEYS
 
 
 func _ready() -> void:
@@ -73,10 +119,14 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	bar.add_child(row)
 	var back := Button.new()
-	back.text = "← New characters" if couch() else "← Characters"
+	back.text = "← New characters" if couch() else ("← Leave game" if online() else "← Characters")
 	back.pressed.connect(func():
 		main.picks = ["", ""]
-		if couch():
+		if online():
+			main.online.act("post", {"i": me(), "v": "menu"})
+			main.online.leave_soon()
+			main.show_menu()
+		elif couch():
 			main.couch.lobby()
 		else:
 			main.start_select(0))
@@ -87,6 +137,8 @@ func _ready() -> void:
 			mode_txt = "Two players · P1 keys A S D F · P2 keys J K L ;"
 		"couch":
 			mode_txt = "Phones as controllers · pick moves on your phones"
+		"online":
+			mode_txt = "Online · room %s · you are Player %s · keys A S D F, or click a move" % [main.online.code.to_upper(), me() + 1]
 		_:
 			mode_txt = "Vs AI%s · your keys A S D F, or click a move" % (" (easy)" if main.mode == "aieasy" else "")
 	var ml := Style.label(mode_txt, 15, Style.MUTED)
@@ -95,6 +147,10 @@ func _ready() -> void:
 	if couch():
 		_couch_mini = CouchMini.new(main.couch)
 		row.add_child(_couch_mini)
+	if online():
+		_net_banner = Style.label(main.online.banner_text, 15, Style.BAD)
+		row.add_child(_net_banner)
+		main.online.banner.connect(_on_net_banner)
 	_turn_label = Style.title("Turn 0", 24)
 	row.add_child(_turn_label)
 
@@ -157,7 +213,7 @@ func _ready() -> void:
 
 func start() -> void:
 	_log.clear()
-	g = Game.new(main.picks[0], main.picks[1], false, main.vs_ai(), main.skins)
+	g = Game.new(main.picks[0], main.picks[1], false, main.vs_ai(), main.skins, main.online.seed if online() else 0)
 	for l in g.logs:
 		_add_log(l.s, l.kind)
 	g.logged.connect(_add_log)
@@ -232,7 +288,9 @@ func after_choices() -> void:
 func cont(i: int, force: bool) -> void:
 	if phase != "choices":
 		return
-	if not couch() or force:
+	if _send("cont", {"i": i}):
+		return
+	if not (couch() or online()) or (force and couch()):
 		return after_choices()
 	cready[i] = true
 	if (cready[0] or required(0).is_empty()) and (cready[1] or required(1).is_empty()):
@@ -245,7 +303,9 @@ func cont(i: int, force: bool) -> void:
 func next(i: int, force: bool) -> void:
 	if phase != "reveal":
 		return
-	if couch() and not force:
+	if _send("next", {"i": i}):
+		return
+	if (couch() or online()) and not (force and couch()):
 		nready[i] = true
 		if not (nready[0] and nready[1]):
 			render()
@@ -256,6 +316,8 @@ func next(i: int, force: bool) -> void:
 func pick_choice(i: int, id: String) -> void:
 	if phase != "choices":
 		return
+	if _send("choice", {"i": i, "id": id}):
+		return
 	players()[i].choose(id)
 	if required(0).is_empty() and required(1).is_empty():
 		after_choices()
@@ -265,6 +327,8 @@ func pick_choice(i: int, id: String) -> void:
 
 func use_ability(i: int, id: String) -> void:
 	if phase != "input" or locked[i] != null or pred_step[i]:
+		return
+	if _send("abil", {"i": i, "id": id}):
 		return
 	players()[i].choose(id)
 	g.sync_all()
@@ -286,6 +350,8 @@ func use_ability(i: int, id: String) -> void:
 func do_free_hit() -> void:
 	if phase != "freehit":
 		return
+	if _send("free", {}):
+		return
 	phase = "resolving"
 	reveal_moves = null
 	render()
@@ -304,11 +370,22 @@ func lock_move(i: int, m: String) -> void:
 		pred_step[i] = true
 		render()
 		return
+	if online():
+		locked[i] = null
+		_send("lock", {"i": i, "m": m, "pred": null})
+		return
 	check_both_locked()
 
 
 func lock_prediction(i: int, guess) -> void:
 	if not pred_step[i]:
+		return
+	if online():
+		var m = locked[i]
+		locked[i] = null
+		pred_step[i] = false
+		render()
+		_send("lock", {"i": i, "m": m, "pred": guess})
 		return
 	preds[i] = guess
 	pred_step[i] = false
@@ -318,6 +395,9 @@ func lock_prediction(i: int, guess) -> void:
 func check_both_locked() -> void:
 	render()
 	if locked[0] != null and locked[1] != null and not pred_step[0] and not pred_step[1]:
+		if online():
+			reveal()  # both games must reveal at the same point in the action log
+			return
 		await get_tree().create_timer(0.25).timeout
 		reveal()
 
@@ -381,6 +461,8 @@ func ask(p: Fighter, q: Dictionary):
 func answer(v) -> void:
 	if phase != "ask":
 		return
+	if _send("ans", {"v": v}):
+		return
 	phase = asking.prev
 	asking = {}
 	render()
@@ -403,6 +485,8 @@ func render() -> void:
 	_hp_watch()
 	if couch() and main.couch:
 		main.couch.push()
+	if online():
+		main.online.kick()
 
 
 func _clear(c: Node) -> void:
@@ -427,6 +511,8 @@ func key_map(p: Fighter, i: int) -> Dictionary:
 
 
 func can_control(i: int) -> bool:
+	if online():
+		return i == me()
 	return not is_ai(i) and not couch()
 
 
@@ -518,7 +604,7 @@ func _render_side(i: int) -> void:
 	head.add_theme_constant_override("separation", 10)
 	var tag := PanelContainer.new()
 	tag.add_theme_stylebox_override("panel", Style.box(col, Color.TRANSPARENT, 6, 0, 4))
-	tag.add_child(Style.label("AI" if is_ai(i) else "P%s" % (i + 1), 15, Color("0c0a18")))
+	tag.add_child(Style.label("AI" if is_ai(i) else "P%s%s" % [i + 1, " · you" if online() and i == me() else ""], 15, Color("0c0a18")))
 	head.add_child(tag)
 	var nm := Style.title(p.display_name(), 22, Style.GOLD1)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -646,6 +732,8 @@ func _choice_button(c: Dictionary) -> Button:
 
 
 func _names(i: int) -> String:
+	if online():
+		return "You" if i == me() else "Your opponent"
 	return "AI" if is_ai(i) else "Player %s" % (i + 1)
 
 
@@ -684,13 +772,19 @@ func _render_stage() -> void:
 				var ch := required(i)
 				if ch.is_empty():
 					continue
+				if online() and i != me():
+					st.add_child(_info("Your opponent is making a start-of-turn choice…"))
+					continue
 				st.add_child(_info("%s · %s" % [_names(i), players()[i].display_name()], Style.P1 if i == 0 else Style.P2, 18))
 				for c in ch:
 					var b := _choice_button(c)
 					var cid: String = c.id
 					b.pressed.connect(func(): pick_choice(i, cid))
 					st.add_child(b)
-			st.add_child(_primary("Continue to moves  [Space]", cont.bind(0, true)))
+			if online() and cready[me()]:
+				st.add_child(_info("Waiting for your opponent…"))
+			else:
+				st.add_child(_primary("Continue to moves  [Space]", _ui_cont))
 		"ask":
 			_render_ask(st)
 			if couch():
@@ -737,6 +831,8 @@ func _render_stage() -> void:
 			if phase == "over":
 				var r = result
 				var txt := "Draw!" if r == 0.5 else "%s wins!" % ("Player 1" if r == 1.0 else _names(1))
+				if online() and r != 0.5:
+					txt = "You win!" if (r == 1.0) == (me() == 0) else "Your opponent wins!"
 				var banner := Style.title(txt.to_upper(), 52, Color.WHITE)
 				banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				banner.add_theme_color_override("font_outline_color", Color("6d3a08"))
@@ -759,6 +855,10 @@ func _render_stage() -> void:
 					sw.tween_interval(0.6)
 					sw.tween_method(func(x): banner.material.set_shader_parameter("shine", x), -200.0, 900.0, 1.0)
 					sw.tween_callback(func(): banner.material.set_shader_parameter("shine", -1.0))
+				if online():
+					_render_post_vote(st)
+					reveal_moves = null
+					return
 				var row := HBoxContainer.new()
 				row.alignment = BoxContainer.ALIGNMENT_CENTER
 				row.add_theme_constant_override("separation", 12)
@@ -782,10 +882,67 @@ func _render_stage() -> void:
 				row.add_child(mm)
 				st.add_child(row)
 				reveal_moves = null
+			elif online() and nready[me()]:
+				st.add_child(_info("Waiting for your opponent…"))
 			else:
-				st.add_child(_primary("Next turn  [Space]", next.bind(0, true)))
+				st.add_child(_primary("Next turn  [Space]", _ui_next))
 				if couch() and (nready[0] or nready[1]):
 					st.add_child(_info("Waiting for %s to press Next turn on their phone…" % _names(0 if not nready[0] else 1)))
+
+
+func _on_net_banner(t: String) -> void:
+	_net_banner.text = t
+
+
+func _ui_cont() -> void:
+	cont(me(), couch())
+
+
+func _ui_next() -> void:
+	next(me(), couch())
+
+
+const POST_LABELS := {"rematch": "Rematch", "repick": "New characters", "menu": "Main menu"}
+
+
+## Online, after a match: both players vote. Main menu goes at once (for both);
+## otherwise once both have voted, New characters beats Rematch.
+func _render_post_vote(st: VBoxContainer) -> void:
+	var post: Array = main.online.post
+	var mine = post[me()]
+	var theirs = post[1 - me()]
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	for v in ["rematch", "repick", "menu"]:
+		var label: String = POST_LABELS[v] + (" ✓" if mine == v else "")
+		var b: Button
+		if v == "rematch":
+			b = _primary(label, _post_vote.bind(v))
+		else:
+			b = Button.new()
+			b.text = label
+			b.custom_minimum_size = Vector2(0, 48)
+			b.pressed.connect(_post_vote.bind(v))
+		if theirs == v:
+			b.add_theme_color_override("font_color", Style.P2 if me() == 0 else Style.P1)
+		row.add_child(b)
+	st.add_child(row)
+	st.add_child(_info("You picked: %s   ·   Your opponent picked: %s" % [POST_LABELS.get(mine, "…"), POST_LABELS.get(theirs, "still choosing…")], Style.INK))
+	if mine != null and theirs == null:
+		st.add_child(_info("Waiting for your opponent. You can still change your pick."))
+	elif mine != null and theirs != null:
+		st.add_child(_info("Starting…"))
+	st.add_child(_info("New characters wins over Rematch. Main menu ends the match for both players right away.", Style.MUTED, 14))
+
+
+func _post_vote(v: String) -> void:
+	if phase != "over" or main.online.post[me()] == v:
+		return
+	main.online.act("post", {"i": me(), "v": v})
+	if v == "menu":
+		main.online.leave_soon()
+		main.show_menu()
 
 
 func _ready_box(i: int) -> Control:
@@ -814,7 +971,7 @@ func _ready_box(i: int) -> Control:
 		v.add_child(r)
 	elif ok:
 		v.add_child(_info("READY", col, 28))
-		v.add_child(_info("%s has locked in" % _names(i)))
+		v.add_child(_info("You have locked in" if online() and i == me() else "%s has locked in" % _names(i)))
 		var glow: StyleBoxFlat = p.get_theme_stylebox("panel")
 		glow.shadow_color = Color(col, 0.35)
 		glow.shadow_size = 14
@@ -822,7 +979,7 @@ func _ready_box(i: int) -> Control:
 			Fx.defer(p, Fx.pop.bind(0.92, 0.25, false))  # web readyPop
 	else:
 		v.add_child(_info("…", Color.WHITE, 28))
-		v.add_child(_info("%s is choosing" % _names(i)))
+		v.add_child(_info("You are choosing" if online() and i == me() else "%s is choosing" % _names(i)))
 	_ready_prev[i] = ok
 	return p
 
@@ -902,6 +1059,9 @@ func _render_ask(st: VBoxContainer) -> void:
 	var q: Dictionary = asking.q
 	var i := 0 if p == g.a else 1
 	st.add_child(_h3("%s · %s" % [_names(i), p.display_name()], Style.P1 if i == 0 else Style.P2))
+	if online() and i != me():
+		st.add_child(_info("Your opponent is deciding (dodge, block ability or choice)…"))
+		return
 	var att := "%s's %s" % [q.att.display_name(), Rules.move_name(q.att, q.m)] if q.get("att") else "An attack"
 	match q.kind:
 		"choose":
@@ -1028,6 +1188,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if phase == "ask":
 		if asking.q.kind in ["freehit", "choose"]:
 			return
+		if online() and (0 if asking.p == g.a else 1) != me():
+			return
 		if k == "y":
 			answer(true)
 		elif k == "n":
@@ -1038,11 +1200,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		match phase:
 			"choices":
-				cont(0, true)
+				if not (online() and cready[me()]):
+					_ui_cont()
 			"freehit":
 				do_free_hit()
 			"reveal":
-				next(0, true)
+				if not (online() and nready[me()]):
+					_ui_next()
 		return
 	if phase != "input" or k == "":
 		return

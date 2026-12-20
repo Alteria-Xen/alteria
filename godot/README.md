@@ -19,13 +19,20 @@ the phone page of the web version (`pad.html` on the public site), picks a chara
 plays moves in secret on the phone. The phones connect straight to the game (peer-to-peer
 through the free PeerJS server, the same way as the web version), so no accounts are needed.
 
+Online with a friend: one player creates a room and sends the code (there is a button that copies
+an invite message; pasting that message on the other computer fills in the code), the other joins
+with it. It uses the same rooms and messages as the web version, so a Windows player and a browser
+player can play each other. The host puts every action in order and both games run them with the
+same random seed (`net/online.gd`); `tests/online_run.gd` plays two copies against each other and
+prints a hash of each battle log so you can check they match.
+
 The network code lives in `net/`: `peer_link.gd` and `peer_conn.gd` (a PeerJS-compatible
 peer using WebRTC from `addons/webrtc_native`), `binary_pack.gd` (the PeerJS message format),
 `qr.gd` (QR codes) and `couch_host.gd` (the phone-controller room, the same messages as
-`js/couch.js`). `tests/net/README.md` explains how to test phones without the internet.
+`js/couch.js`) and `online.gd` (online rooms, like `js/net.js`). `tests/net/README.md` explains how to test phones without the internet.
 
 The screens live in `ui/`: `main.gd` (switches screens and the card zoom), `menu_screen.gd`,
-`select_screen.gd`, `battle_screen.gd`, `couch_screen.gd` (the phone lobby), `card_view.gd` (a card picture, or a drawn card for
+`select_screen.gd`, `battle_screen.gd`, `couch_screen.gd` (the phone lobby), `online_screen.gd` (create or join a room), `card_view.gd` (a card picture, or a drawn card for
 characters without art, with foil and tilt from `card_foil.gdshader`), `hp_bar.gd`, `style.gd`
 (colours, fonts), `gold_button.gd` (the big menu buttons), `arena.gd` with `background.gdshader`
 (the animated vault behind every screen), `d20.gd` (the dodge roll), `element_aura.gd` (the card

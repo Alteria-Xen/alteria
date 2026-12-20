@@ -199,7 +199,8 @@ func _command(i: int, c: Dictionary) -> void:
 			if scr != "lobby" or not id in SelectScreen.pickable():
 				return
 			main.picks[i] = id
-			var sk := int(c.get("skin", 0)) if (c.get("skin") is int or c.get("skin") is float) else (1 if c.get("skin") == true else 0)
+			var raw = c.get("skin", 0)
+			var sk := int(raw) if (raw is int or raw is float) else (1 if raw is bool and raw else 0)
 			main.skins[i] = clampi(sk, 0, Cards.get_card(id).get("skins", []).size())
 			changed.emit()
 			if main.picks[0] != "" and main.picks[1] != "":

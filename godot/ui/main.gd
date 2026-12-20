@@ -9,6 +9,7 @@ var screen: Control
 var _zoom: Control
 var arena: Arena
 var couch: CouchHost  # phone controllers; lives across screens
+var online: Online  # online play with a room code; lives across screens
 
 
 func _ready() -> void:
@@ -19,6 +20,8 @@ func _ready() -> void:
 	Cards.load_all()
 	couch = CouchHost.new(self)
 	add_child(couch)
+	online = Online.new(self)
+	add_child(online)
 	show_menu()
 
 
@@ -47,6 +50,10 @@ func set_screen(c: Control) -> void:
 func show_menu() -> void:
 	if couch.active:
 		couch.stop()
+	if online.on and not online.leaving:
+		online.leave()
+	if mode == "online":
+		mode = "pvp"
 	arena.set_mode("menu")
 	set_screen(MenuScreen.new(self))
 
@@ -58,6 +65,12 @@ func show_couch(fresh := false) -> void:
 		couch.start()
 	arena.set_mode("select")
 	set_screen(CouchScreen.new(self))
+
+
+## Online play: create or join a room. waiting: the "waiting for your opponent" screen.
+func show_online(waiting := false) -> void:
+	arena.set_mode("select")
+	set_screen(OnlineScreen.new(self, waiting))
 
 
 func start_select(who: int) -> void:

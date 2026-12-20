@@ -46,11 +46,13 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 14)
 	bar.add_child(row)
 	var back := Button.new()
-	back.text = "← Menu"
+	back.text = "← Leave game" if main.mode == "online" else "← Menu"
 	back.pressed.connect(main.show_menu)
 	row.add_child(back)
 	var t: String
-	if main.vs_ai() and who == 1:
+	if main.mode == "online":
+		t = "Pick your character"
+	elif main.vs_ai() and who == 1:
 		t = "Pick the AI's character"
 	else:
 		t = "Player %s: pick a character" % (who + 1)
@@ -300,6 +302,10 @@ func _render_detail() -> void:
 
 func _confirm() -> void:
 	if sel == "":
+		return
+	if main.mode == "online":
+		_pick_btn.disabled = true
+		main.online.pick_char(sel, sel_skin)
 		return
 	main.picks[who] = sel
 	main.skins[who] = sel_skin

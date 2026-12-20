@@ -64,8 +64,7 @@ func _ready() -> void:
 	_button(col, "Vs AI", "Plays the simulator's best mix", func(): _start("ai"))
 	_button(col, "Vs AI (Easy)", "Picks moves at random", func(): _start("aieasy"))
 	_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
-	var on := _button(col, "Online With A Friend", "Coming soon to this version", func(): pass)
-	on.disabled = true
+	_button(col, "Online With A Friend", "Private room with a code", main.show_online)
 	_button(col, "Quit", "", func(): get_tree().quit(), true)
 
 	# buttons rise in one after another (web: btnIn .6s, .07s apart)
