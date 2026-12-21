@@ -63,7 +63,8 @@ func _ready() -> void:
 	_button(col, "Two Players", "One keyboard, hidden picks", func(): _start("pvp"))
 	_button(col, "Vs AI", "Plays the simulator's best mix", func(): _start("ai"))
 	_button(col, "Vs AI (Easy)", "Picks moves at random", func(): _start("aieasy"))
-	_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
+	if not Edition.STEAM:  # the phone page is the public site, which has every card
+		_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
 	_button(col, "Online With A Friend", "Private room with a code", main.show_online)
 	_button(col, "Quit", "", func(): get_tree().quit(), true)
 

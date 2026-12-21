@@ -10,7 +10,8 @@ signal failed(kind: String)  # "unavailable-id", "network", "peer-unavailable", 
 signal connection(conn: PeerConn)
 signal peer_unavailable(peer_id: String)
 
-const PREFIX := "alteria-game-"
+## The Steam edition has other cards, so it gets its own rooms.
+const PREFIX := "alteria-steam-" if Edition.STEAM else "alteria-game-"
 const KEY := "peerjs"
 const VERSION := "1.5.5"
 

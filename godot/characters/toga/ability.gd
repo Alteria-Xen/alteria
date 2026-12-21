@@ -61,7 +61,7 @@ func transform() -> void:
 	var layer: TogaLayer = p.beh
 	layer.temp = TOGA_TEMP
 	layer.toga_broken = false
-	if script == Cards.ability_script("beheaded"):
+	if "weapon" in core:  # Beheaded: the copy holds the same weapon
 		layer.inner.weapon = core.weapon
 	g.say("%s Toga transforms into %s with %s temporary HP!" % [p.pname, Cards.get_card(old_id).name, TOGA_TEMP], "big")
 
