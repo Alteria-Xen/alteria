@@ -1,6 +1,8 @@
-# Builds the Godot version of Alteria for Windows and attaches the zip to the run
-# (Actions tab -> the run -> Artifacts -> Alteria-windows). Runs on pull requests, on main,
-# and by hand (Run workflow).
+# Builds the Godot version of Alteria for Windows and attaches two zips to the run
+# (Actions tab -> the run -> Artifacts):
+# - Alteria-windows: every card, for playing with friends. Don't upload this one to Steam.
+# - Alteria-steam-windows: only the original characters (see godot/steam/README.md).
+# Runs on pull requests, on main, and by hand (Run workflow).
 name: Godot Windows build
 
 on:
@@ -53,3 +55,26 @@ jobs:
         with:
           name: Alteria-windows
           path: godot/export/windows/
+
+      - name: Make the Steam edition (fails if a franchise card gets through)
+        run: |
+          python3 godot/steam/make_steam.py "$RUNNER_TEMP/steam"
+          ./godot-bin --headless --path "$RUNNER_TEMP/steam" --import
+
+      - name: Play a few games in the Steam edition
+        run: |
+          ./godot-bin --headless --path "$RUNNER_TEMP/steam" -s tests/ui_smoke.gd -- 10 1 pvp 2>&1 | tee steam.log
+          grep -q "UI SMOKE OK" steam.log
+          ! grep -E "SCRIPT ERROR|Parse Error" steam.log
+
+      - name: Export the Steam build
+        run: |
+          mkdir -p steam-build
+          ./godot-bin --headless --path "$RUNNER_TEMP/steam" --export-release "Windows Desktop" "$PWD/steam-build/Alteria.exe"
+          test -s steam-build/Alteria.exe
+          test -s steam-build/libwebrtc_native.windows.template_release.x86_64.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alteria-steam-windows
+          path: steam-build/

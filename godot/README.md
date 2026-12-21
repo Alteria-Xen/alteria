@@ -10,6 +10,9 @@ and every change on main that touches `godot/` builds `Alteria.exe` on GitHub (A
 `Alteria-windows` download at the bottom of the run). The zip holds `Alteria.exe` and the
 WebRTC library it needs for phones and online play; keep them in the same folder.
 
+There are two Windows builds. `Alteria-windows` has every card and is for playing with friends.
+`Alteria-steam-windows` has only the original characters and is the one for Steam; see `steam/README.md`.
+
 Modes: two players on one keyboard (P1 `A S D F` plus `1`-`6`, P2 `J K L ;` plus `7`-`=`,
 picks stay hidden until both lock in), vs AI, and vs AI (easy). `Space` or `Enter` moves on
 after a reveal.
