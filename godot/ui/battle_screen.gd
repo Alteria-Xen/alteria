@@ -40,6 +40,15 @@ var _turn_label: Label
 var _fx_layer: Control
 var _couch_mini: Control
 var _net_banner: Label
+# phone layout (see _build_phone)
+var _slots: Array[VBoxContainer] = []  # top: the opponent, bottom: the player holding the phone
+var _dock: PanelContainer  # the big move buttons
+var _dock_scroll: ScrollContainer
+var _dock_grid: GridContainer
+var _log_sheet: Control
+var _seat := 0  # two players on one phone: whose turn it is to hold it
+var _cover: Control  # hides the screen while the phone changes hands
+var _cover_key := -1
 
 
 func _init(m) -> void:
@@ -107,6 +116,31 @@ func keys_for(i: int) -> Dictionary:
 
 
 func _ready() -> void:
+	if Phone.on:
+		_build_phone()
+	else:
+		_build_desktop()
+	_fx_layer = Control.new()
+	_fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fx_layer)
+	start()
+
+
+## Back to character select (online: out of the room).
+func leave() -> void:
+	main.picks = ["", ""]
+	if online():
+		main.online.act("post", {"i": me(), "v": "menu"})
+		main.online.leave_soon()
+		main.show_menu()
+	elif couch():
+		main.couch.lobby()
+	else:
+		main.start_select(0)
+
+
+func _build_desktop() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 0)
@@ -120,16 +154,7 @@ func _ready() -> void:
 	bar.add_child(row)
 	var back := Button.new()
 	back.text = "← New characters" if couch() else ("← Leave game" if online() else "← Characters")
-	back.pressed.connect(func():
-		main.picks = ["", ""]
-		if online():
-			main.online.act("post", {"i": me(), "v": "menu"})
-			main.online.leave_soon()
-			main.show_menu()
-		elif couch():
-			main.couch.lobby()
-		else:
-			main.start_select(0))
+	back.pressed.connect(leave)
 	row.add_child(back)
 	var mode_txt: String
 	match main.mode:
@@ -203,12 +228,267 @@ func _ready() -> void:
 	body.add_child(center)
 	body.add_child(_sides[1])
 
-	_fx_layer = Control.new()
-	_fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_fx_layer)
 
-	start()
+# ---------------------------------------------------------------- phone layout
+## Portrait: the opponent on top, the stage in the middle, you and your moves at the bottom.
+func _build_phone() -> void:
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", Style.box(Style.GLASS, Color.TRANSPARENT, 0, 0, 8))
+	root.add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	bar.add_child(row)
+	var back := Button.new()
+	back.text = "←"
+	back.custom_minimum_size = Vector2(52, 44)
+	back.pressed.connect(main.go_back)
+	row.add_child(back)
+	_turn_label = Style.title("Turn 0", 22)
+	_turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(_turn_label)
+	var lb := Button.new()
+	lb.text = "Log"
+	lb.custom_minimum_size = Vector2(60, 44)
+	lb.pressed.connect(_open_log)
+	row.add_child(lb)
+	if online():
+		_net_banner = Style.label(main.online.banner_text, 15, Style.BAD)
+		_net_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_net_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_net_banner.visible = _net_banner.text != ""
+		root.add_child(_net_banner)
+		main.online.banner.connect(_on_net_banner)
+
+	var mg := MarginContainer.new()
+	mg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for k in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		mg.add_theme_constant_override(k, 8)
+	root.add_child(mg)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	mg.add_child(body)
+	for i in 2:
+		_slots.append(VBoxContainer.new())
+		var side := PanelContainer.new()
+		var v := VBoxContainer.new()
+		side.add_child(v)
+		_sides.append(side)
+		_side_boxes.append(v)
+		_bars.append(HpBar.new())
+	var stage_panel := PanelContainer.new()
+	stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stage_scroll := ScrollContainer.new()
+	stage_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stage_panel.add_child(stage_scroll)
+	_stage = VBoxContainer.new()
+	_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stage.add_theme_constant_override("separation", 10)
+	stage_scroll.add_child(_stage)
+	_dock = PanelContainer.new()
+	_dock_scroll = ScrollContainer.new()
+	_dock_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_dock.add_child(_dock_scroll)
+	_dock_grid = GridContainer.new()
+	_dock_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dock_grid.add_theme_constant_override("h_separation", 8)
+	_dock_grid.add_theme_constant_override("v_separation", 8)
+	_dock_scroll.add_child(_dock_grid)
+	body.add_child(_slots[0])
+	body.add_child(stage_panel)
+	body.add_child(_slots[1])
+	body.add_child(_dock)
+
+	_log_sheet = ColorRect.new()
+	_log_sheet.color = Color(0.04, 0.03, 0.094)
+	_log_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_sheet.visible = false
+	_log_sheet.z_index = 5
+	add_child(_log_sheet)
+	var lm := MarginContainer.new()
+	lm.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for k in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		lm.add_theme_constant_override(k, 14)
+	_log_sheet.add_child(lm)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 12)
+	lm.add_child(lv)
+	var ls := ScrollContainer.new()
+	ls.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ls.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lv.add_child(ls)
+	_log = RichTextLabel.new()
+	_log.fit_content = true
+	_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_log.add_theme_font_size_override("normal_font_size", 16)
+	_log.add_theme_font_size_override("bold_font_size", 17)
+	ls.add_child(_log)
+	var close := Button.new()
+	close.text = "← Back to the match"
+	close.custom_minimum_size.y = 52
+	close.pressed.connect(close_sheet)
+	lv.add_child(close)
+
+
+func _open_log() -> void:
+	_log_sheet.visible = true
+	var ls: ScrollContainer = _log.get_parent()
+	for k in 2:  # wait for the text to be laid out, then show the end
+		await get_tree().process_frame
+	ls.scroll_vertical = int(ls.get_v_scroll_bar().max_value)
+
+
+## Closes the log. Returns false if it wasn't open (then "back" leaves the match).
+func close_sheet() -> bool:
+	var was := _log_sheet != null and _log_sheet.visible
+	if was:
+		_log_sheet.visible = false
+	return was
+
+
+## Two players sharing one phone: they pass it around to pick in secret.
+func passing() -> bool:
+	return Phone.on and main.mode == "pvp"
+
+
+## Which player the phone shows at the bottom.
+func viewer() -> int:
+	return _seat if passing() else me()
+
+
+## Who has to pick a move now, or -1 when both have. The first pick alternates each turn,
+## so whoever held the phone last keeps it and it changes hands only once a turn.
+func _next_seat() -> int:
+	for i in ([0, 1] if g.turn % 2 == 1 else [1, 0]):
+		if locked[i] == null or pred_step[i]:
+			return i
+	return -1
+
+
+func _update_seat() -> void:
+	var s := _next_seat() if phase == "input" else -1
+	if s < 0:
+		if _cover:
+			_cover.queue_free()
+			_cover = null
+		return
+	_seat = s
+	var key: int = g.turn * 2 + s
+	if key == _cover_key:
+		return
+	_cover_key = key
+	if _cover:
+		_cover.queue_free()
+	var col := Style.P1 if s == 0 else Style.P2
+	_cover = ColorRect.new()
+	_cover.color = Color("0c0a18")
+	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.z_index = 4
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cover.add_child(center)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 400
+	v.add_theme_constant_override("separation", 20)
+	center.add_child(v)
+	v.add_child(_h3("Turn %s" % g.turn, Style.MUTED))
+	v.add_child(_h3("Player %s picks now" % (s + 1), col))
+	v.add_child(_info(players()[s].display_name(), Style.GOLD1, 20))
+	v.add_child(_info("Take the phone. Player %s, look away!" % (2 - s), Style.INK, 18))
+	var b := Style.gold_button("I'm Player %s" % (s + 1), "", s == 0)
+	b.custom_minimum_size = Vector2(320, 68)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func():
+		if _cover:
+			_cover.queue_free()
+			_cover = null)
+	v.add_child(b)
+	add_child(_cover)
+
+
+## A fighter on a phone: a small card (tap to enlarge) with name, HP, attacks and statuses beside it.
+func _render_side_phone(i: int) -> void:
+	var p: Fighter = players()[i]
+	var box := _side_boxes[i]
+	_clear(box)
+	var slot := _slots[1 if i == viewer() else 0]
+	if _sides[i].get_parent() != slot:
+		if _sides[i].get_parent():
+			_sides[i].get_parent().remove_child(_sides[i])
+		slot.add_child(_sides[i])
+	var col := Style.P1 if i == 0 else Style.P2
+	_style_side(i, col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var cv := _side_card(i, col)
+	cv.custom_minimum_size = Vector2(98, 139)
+	cv.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(cv)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	row.add_child(v)
+	v.add_child(_side_head(i, col, 18))
+	_bars[i].set_values(p.hp, p.maxhp, p.armor, _temp_hp(p))
+	if _bars[i].get_parent():
+		_bars[i].get_parent().remove_child(_bars[i])
+	v.add_child(_bars[i])
+	var atk := []
+	for m in p.moves():
+		if m in Rules.BASIC:
+			atk.append("%s %s" % [Rules.move_icon(p, m), p.atk(m)])
+	if not atk.is_empty():
+		v.add_child(Style.label("   ".join(PackedStringArray(atk)), 16))
+	v.add_child(_side_chips(i))
+	var info := p.info()
+	if not info.is_empty():
+		var il := Style.label(" · ".join(PackedStringArray(info)), 14, Style.MUTED)
+		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(il)
+
+
+## The moves of the player holding the phone, as big buttons under their card.
+func _render_dock() -> void:
+	_clear(_dock_grid)
+	var i := viewer()
+	_dock.visible = phase == "input" and not (locked[i] != null or pred_step[i])
+	if not _dock.visible:
+		return
+	var p: Fighter = players()[i]
+	var avail := p.moves()
+	var shown := shown_moves(p)
+	_dock_grid.columns = 4 if shown.size() == 4 else 3
+	for m in shown:
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 104)
+		b.disabled = not m in avail
+		var v := VBoxContainer.new()
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_theme_constant_override("separation", -2)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(v)
+		v.add_child(_info(Rules.move_icon(p, m), Color.WHITE, 32))
+		v.add_child(_info(Rules.move_name(p, m), Style.INK, 14))
+		var dmg := _move_damage(p, m)
+		if dmg:
+			v.add_child(_info(dmg, Style.GOLD2, 18))
+		if b.disabled:
+			v.modulate.a = 0.35
+		var mm: String = m
+		b.pressed.connect(func(): lock_move(i, mm))
+		_dock_grid.add_child(b)
+	var rows := ceili(float(shown.size()) / _dock_grid.columns)
+	# two and a bit rows at most, so it's clear there is more to scroll to
+	_dock_scroll.custom_minimum_size.y = minf(rows * 112 - 8, 264)
 
 
 func start() -> void:
@@ -224,6 +504,7 @@ func start() -> void:
 	anim_turn = 0
 	result = null
 	_banner_shown = false
+	_cover_key = -1
 	for b in _bars:
 		b.shown = -1
 	next_turn()
@@ -479,8 +760,15 @@ func render() -> void:
 	if not is_inside_tree():
 		return
 	_turn_label.text = "Turn %s" % g.turn
+	if passing():
+		_update_seat()
 	for i in 2:
-		_render_side(i)
+		if Phone.on:
+			_render_side_phone(i)
+		else:
+			_render_side(i)
+	if Phone.on:
+		_render_dock()
 	_render_stage()
 	_hp_watch()
 	if couch() and main.couch:
@@ -513,6 +801,8 @@ func key_map(p: Fighter, i: int) -> Dictionary:
 func can_control(i: int) -> bool:
 	if online():
 		return i == me()
+	if passing():
+		return i == _seat
 	return not is_ai(i) and not couch()
 
 
@@ -588,35 +878,38 @@ static func shown_moves(p: Fighter) -> Array:
 	return shown
 
 
-func _render_side(i: int) -> void:
-	var p: Fighter = players()[i]
-	var box := _side_boxes[i]
-	_clear(box)
-	var col := Style.P1 if i == 0 else Style.P2
-	# web .side: dark glass, a thin border in the player's colour, a thick top edge and a soft glow
-	var sb := Style.box(Color(0.07, 0.063, 0.15, 0.9), Color(col, 0.45), 14, 1, 12)
+## web .side: dark glass, a thin border in the player's colour, a thick top edge and a soft glow
+func _style_side(i: int, col: Color) -> void:
+	var sb := Style.box(Color(0.07, 0.063, 0.15, 0.9), Color(col, 0.45), 14, 1, 8 if Phone.on else 12)
 	sb.border_width_top = 4
 	sb.border_color = Color(col, 0.6)
 	sb.shadow_color = Color(col, 0.18)
 	sb.shadow_size = 22
 	_sides[i].add_theme_stylebox_override("panel", sb)
+
+
+## The player tag and the character's name.
+func _side_head(i: int, col: Color, sz := 22) -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	var tag := PanelContainer.new()
 	tag.add_theme_stylebox_override("panel", Style.box(col, Color.TRANSPARENT, 6, 0, 4))
+	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.add_child(Style.label("AI" if is_ai(i) else "P%s%s" % [i + 1, " · you" if online() and i == me() else ""], 15, Color("0c0a18")))
 	head.add_child(tag)
-	var nm := Style.title(p.display_name(), 22, Style.GOLD1)
+	var nm := Style.title(players()[i].display_name(), sz, Style.GOLD1)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
-	box.add_child(head)
+	return head
 
-	var cv := CardView.new(p.card_id, 0 if p.borrowed else p.skin)
-	cv.custom_minimum_size = Vector2(0, 380)
-	cv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+func _side_card(i: int, col: Color) -> CardView:
+	var p: Fighter = players()[i]
 	var cid := p.card_id
 	var csk: int = 0 if p.borrowed else p.skin
+	var cv := CardView.new(cid, csk)
+	cv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	cv.clicked.connect(func(): main.zoom(cid, csk))
 	cv.foil = 1.0
 	cv.idle_sway = true
@@ -627,23 +920,45 @@ func _render_side(i: int) -> void:
 	cv.aura_pulse = 1.6 if low else 0.5
 	cv.set_status(_status_color(p))
 	cv.set_element(Cards.get_card(p.card_id).get("element"))
-	box.add_child(cv)
 	_cards[i] = cv
-	_bars[i].set_values(p.hp, p.maxhp, p.armor, _temp_hp(p))
-	box.add_child(_bars[i])
+	return cv
 
+
+func _side_chips(i: int) -> Control:
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
 	var now_chips := []
-	for c in side_chips(p):
+	for c in side_chips(players()[i]):
 		var ch := Style.chip(c[0], c[1])
 		chips.add_child(ch)
 		now_chips.append(c[0])
 		if not c[0] in _chips_prev[i]:
 			Fx.defer(ch, Fx.pop)  # web chipIn
 	_chips_prev[i] = now_chips
-	box.add_child(chips)
+	return chips
+
+
+## A move's damage as text, like "20" or "15 + 25"; empty for blocks.
+func _move_damage(p: Fighter, m: String) -> String:
+	if m == "B" or (m.length() == 2 and m[0] == "B") or m == "C":
+		return ""
+	return " + ".join(PackedStringArray(p.hands(m).map(func(h): return str(p.atk(h)))))
+
+
+func _render_side(i: int) -> void:
+	var p: Fighter = players()[i]
+	var box := _side_boxes[i]
+	_clear(box)
+	var col := Style.P1 if i == 0 else Style.P2
+	_style_side(i, col)
+	box.add_child(_side_head(i, col))
+	var cv := _side_card(i, col)
+	cv.custom_minimum_size = Vector2(0, 380)
+	box.add_child(cv)
+	_bars[i].set_values(p.hp, p.maxhp, p.armor, _temp_hp(p))
+	box.add_child(_bars[i])
+	box.add_child(_side_chips(i))
 	var info := p.info()
 	if not info.is_empty():
 		var il := Style.label(" · ".join(PackedStringArray(info)), 14, Style.MUTED)
@@ -664,9 +979,7 @@ func _render_side(i: int) -> void:
 		for kk in kmap:
 			if kmap[kk] == m:
 				k = kk
-		var dmg := ""
-		if not (m == "B" or (m.length() == 2 and m[0] == "B") or m == "C"):
-			dmg = " + ".join(PackedStringArray(p.hands(m).map(func(h): return str(p.atk(h)))))
+		var dmg := _move_damage(p, m)
 		var b := Button.new()
 		b.text = "%s %s%s%s" % [Rules.move_icon(p, m), Rules.move_name(p, m), ("  " + dmg) if dmg else "", ("  [%s]" % k.to_upper()) if on and k and can_control(i) else ""]
 		b.disabled = not on or not can_click
@@ -676,7 +989,12 @@ func _render_side(i: int) -> void:
 		mv.add_child(b)
 	box.add_child(mv)
 
-	# optional start-of-turn abilities
+	_add_abilities(i, box)
+
+
+## The optional start-of-turn abilities, and the extra panel some characters have.
+func _add_abilities(i: int, box: VBoxContainer) -> void:
+	var p: Fighter = players()[i]
 	var opts := optional(i)
 	if not opts.is_empty() and (phase == "input" or phase == "choices"):
 		box.add_child(Style.label("Abilities this turn (public; use before you lock in)", 14, Style.GOLD2))
@@ -784,7 +1102,7 @@ func _render_stage() -> void:
 			if online() and cready[me()]:
 				st.add_child(_info("Waiting for your opponent…"))
 			else:
-				st.add_child(_primary("Continue to moves  [Space]", _ui_cont))
+				st.add_child(_primary("Continue to moves" + Phone.key("Space"), _ui_cont))
 		"ask":
 			_render_ask(st)
 			if couch():
@@ -797,7 +1115,9 @@ func _render_stage() -> void:
 			var v := 0 if g.a.vulnerable else 1
 			st.add_child(_h3("%s is defenceless this turn" % _names(v)))
 			st.add_child(_info("%s gets a free hit with their strongest attack." % _names(1 - v)))
-			st.add_child(_primary("Resolve  [Space]", do_free_hit))
+			st.add_child(_primary("Resolve" + Phone.key("Space"), do_free_hit))
+		"input" when Phone.on:
+			_render_input_phone(st)
 		"input":
 			st.add_child(_h3("Pick your moves in secret"))
 			if not optional(0).is_empty() or not optional(1).is_empty():
@@ -833,7 +1153,8 @@ func _render_stage() -> void:
 				var txt := "Draw!" if r == 0.5 else "%s wins!" % ("Player 1" if r == 1.0 else _names(1))
 				if online() and r != 0.5:
 					txt = "You win!" if (r == 1.0) == (me() == 0) else "Your opponent wins!"
-				var banner := Style.title(txt.to_upper(), 52, Color.WHITE)
+				var bs := 34 if Phone.on else 52
+				var banner := Style.title(txt.to_upper(), bs, Color.WHITE)
 				banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				banner.add_theme_color_override("font_outline_color", Color("6d3a08"))
 				banner.add_theme_constant_override("outline_size", 6)
@@ -843,9 +1164,9 @@ func _render_stage() -> void:
 				banner.material = ShaderMaterial.new()
 				banner.material.shader = preload("res://ui/gold_text.gdshader")
 				banner.material.set_shader_parameter("shine", -1.0)
-				var asc := Style.title_font.get_ascent(52)
+				var asc := Style.title_font.get_ascent(bs)
 				banner.resized.connect(func():
-					banner.material.set_shader_parameter("y0", asc - 52 * 0.72)
+					banner.material.set_shader_parameter("y0", asc - bs * 0.72)
 					banner.material.set_shader_parameter("y1", asc))
 				st.add_child(banner)
 				if not _banner_shown:
@@ -859,13 +1180,12 @@ func _render_stage() -> void:
 					_render_post_vote(st)
 					reveal_moves = null
 					return
-				var row := HBoxContainer.new()
-				row.alignment = BoxContainer.ALIGNMENT_CENTER
-				row.add_theme_constant_override("separation", 12)
+				var row := Phone.row()
 				var re := _primary("Rematch", rematch)
 				row.add_child(re)
 				var nc := Button.new()
 				nc.text = "New characters"
+				nc.custom_minimum_size.y = 48
 				nc.pressed.connect(func():
 					main.picks = ["", ""]
 					if couch():
@@ -875,6 +1195,7 @@ func _render_stage() -> void:
 				row.add_child(nc)
 				var mm := Button.new()
 				mm.text = "Menu"
+				mm.custom_minimum_size.y = 48
 				mm.pressed.connect(func():
 					if couch():
 						main.couch.stop()
@@ -885,13 +1206,15 @@ func _render_stage() -> void:
 			elif online() and nready[me()]:
 				st.add_child(_info("Waiting for your opponent…"))
 			else:
-				st.add_child(_primary("Next turn  [Space]", _ui_next))
+				st.add_child(_primary("Next turn" + Phone.key("Space"), _ui_next))
 				if couch() and (nready[0] or nready[1]):
 					st.add_child(_info("Waiting for %s to press Next turn on their phone…" % _names(0 if not nready[0] else 1)))
 
 
 func _on_net_banner(t: String) -> void:
 	_net_banner.text = t
+	if Phone.on:
+		_net_banner.visible = t != ""
 
 
 func _ui_cont() -> void:
@@ -911,9 +1234,7 @@ func _render_post_vote(st: VBoxContainer) -> void:
 	var post: Array = main.online.post
 	var mine = post[me()]
 	var theirs = post[1 - me()]
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
+	var row := Phone.row()
 	for v in ["rematch", "repick", "menu"]:
 		var label: String = POST_LABELS[v] + (" ✓" if mine == v else "")
 		var b: Button
@@ -945,6 +1266,26 @@ func _post_vote(v: String) -> void:
 		main.show_menu()
 
 
+## Phone: the stage while picking. The moves themselves are in the dock below.
+func _render_input_phone(st: VBoxContainer) -> void:
+	var i := viewer()
+	if pred_step[i]:
+		st.add_child(_ready_box(i))
+		return
+	if locked[i] != null:
+		st.add_child(_info("You have locked in. Waiting for your opponent…" if online() else "Locked in", Style.INK, 20))
+		return
+	var col := Style.P1 if i == 0 else Style.P2
+	st.add_child(_h3("Player %s: pick your move" % (i + 1) if passing() else "Pick your move", col if passing() else Style.GOLD2))
+	if online():
+		st.add_child(_info("Your opponent is ready." if locked[1 - i] != null else "Your opponent is choosing too."))
+	elif passing():
+		st.add_child(_info("Tap a move below. It stays secret until you have both picked."))
+	else:
+		st.add_child(_info("Tap a move below. Tap a card to read it."))
+	_add_abilities(i, st)
+
+
 func _ready_box(i: int) -> Control:
 	var ok: bool = locked[i] != null and not pred_step[i]
 	var col := Style.P1 if i == 0 else Style.P2
@@ -960,11 +1301,13 @@ func _ready_box(i: int) -> Control:
 	elif pred_step[i]:
 		v.add_child(_info("Predict…", Color.WHITE, 26))
 		var K := keys_for(i)
-		v.add_child(_info("Compass Needle: guess their move\n%s Rock  %s Paper  %s Scissors  %s Block\n%s no prediction" % [K.R.to_upper(), K.P.to_upper(), K.S.to_upper(), K.B.to_upper(), K.extra[0]], Style.MUTED, 14))
+		v.add_child(_info("Compass Needle: guess their move" if Phone.on else "Compass Needle: guess their move\n%s Rock  %s Paper  %s Scissors  %s Block\n%s no prediction" % [K.R.to_upper(), K.P.to_upper(), K.S.to_upper(), K.B.to_upper(), K.extra[0]], Style.MUTED, 14))
 		var r := HFlowContainer.new()
+		r.alignment = FlowContainer.ALIGNMENT_CENTER
 		for o in [["R", "Rock"], ["P", "Paper"], ["S", "Scissors"], ["B", "Block"], [null, "Skip"]]:
 			var b := Button.new()
 			b.text = o[1]
+			b.custom_minimum_size = Vector2(76, 52) if Phone.on else Vector2.ZERO
 			var gk = o[0]
 			b.pressed.connect(func(): lock_prediction(i, gk))
 			r.add_child(b)
@@ -1004,6 +1347,9 @@ func _reveal_row(with_labels: bool) -> Control:
 	_reveal_cache = row
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
+	var w := 150.0 if Phone.on else 220.0
+	if Phone.on:
+		row.add_theme_constant_override("separation", 4)
 	var animate := anim_turn != g.turn
 	anim_turn = g.turn
 	for i in 2:
@@ -1011,7 +1357,7 @@ func _reveal_row(with_labels: bool) -> Control:
 		var v := VBoxContainer.new()
 		# the hand sits on a soft glow in the player's colour (web: drop-shadow glow)
 		var hb := Control.new()
-		hb.custom_minimum_size = Vector2(220, 120)
+		hb.custom_minimum_size = Vector2(w, 120)
 		var glow := TextureRect.new()
 		glow.texture = Fx.glow_texture()
 		glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1019,7 +1365,7 @@ func _reveal_row(with_labels: bool) -> Control:
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		glow.material = add
-		glow.position = Vector2(40, -10)
+		glow.position = Vector2(w / 2 - 70, -10)
 		glow.size = Vector2(140, 140)
 		hb.add_child(glow)
 		var hand := Style.label(reveal_moves[i][0], 84)
@@ -1032,7 +1378,7 @@ func _reveal_row(with_labels: bool) -> Control:
 		v.add_child(ml)
 		labels.append(ml)
 		var h := Fx.holder(v)
-		h.custom_minimum_size.x = 220  # both sides the same width, so VS stays in the middle
+		h.custom_minimum_size.x = w  # both sides the same width, so VS stays in the middle
 		row.add_child(h)
 		if animate:
 			# web inLeft / inRight: thrown in spinning from the sides
@@ -1045,7 +1391,7 @@ func _reveal_row(with_labels: bool) -> Control:
 			vs.add_theme_constant_override("shadow_offset_y", 0)
 			vs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			vs.custom_minimum_size = Vector2(90, 120)
+			vs.custom_minimum_size = Vector2(70 if Phone.on else 90, 120)
 			vs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(vs)
 			if animate:
@@ -1070,6 +1416,8 @@ func _render_ask(st: VBoxContainer) -> void:
 				var b := Button.new()
 				b.text = o.label
 				var ov = o.id
+				b.custom_minimum_size.y = 48
+				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				b.pressed.connect(func(): answer(ov))
 				st.add_child(b)
 			return
@@ -1096,12 +1444,10 @@ func _render_ask(st: VBoxContainer) -> void:
 		msg = "%s is about to hit you for %s. Use %s?" % [att, q.dmg, q.label]
 		yes = "Use it"
 	st.add_child(_info(msg, Style.INK, 18))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	row.add_child(_primary(yes + "  [Y]", func(): answer(true)))
+	var row := Phone.row()
+	row.add_child(_primary(yes + Phone.key("Y"), func(): answer(true)))
 	var nb := Button.new()
-	nb.text = no + "  [N]"
+	nb.text = no + Phone.key("N")
 	nb.custom_minimum_size = Vector2(220, 48)
 	nb.pressed.connect(func(): answer(false))
 	row.add_child(nb)

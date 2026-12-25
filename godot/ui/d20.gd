@@ -46,6 +46,7 @@ func _run(info: Dictionary) -> void:
 	who.add_theme_constant_override("shadow_outline_size", 10)
 	who.add_theme_constant_override("shadow_offset_y", 0)
 	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(who)
 	_die = D20Die.new()
 	_die.custom_minimum_size = Vector2(280, 285)
@@ -58,8 +59,9 @@ func _run(info: Dictionary) -> void:
 	_res = Style.title(" ", 38, Style.GOLD2)
 	_res.custom_minimum_size.y = 50
 	_res.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_res.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_res)
-	var skip := Style.label("click to skip", 12, Color("7d86a8"))
+	var skip := Style.label("tap to skip" if Phone.on else "click to skip", 14 if Phone.on else 12, Color("7d86a8"))
 	skip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(skip)
 

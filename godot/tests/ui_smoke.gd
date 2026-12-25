@@ -1,5 +1,5 @@
 ## Plays full games through the battle screen (not just the engine) to catch UI script errors.
-## Run: godot --headless --path . -s tests/ui_smoke.gd -- <games> <seed> [mode] [shots dir]
+## Run: godot --headless --path . -s tests/ui_smoke.gd -- <games> <seed> [mode] [--phone]
 extends SceneTree
 
 var rng := RandomNumberGenerator.new()
@@ -60,7 +60,7 @@ func _run() -> void:
 	rng.seed = int(a[1]) if a.size() > 1 else 1
 	var mode := a[2] if a.size() > 2 else "pvp"
 	Rules.solver_iters = 200
-	root.size = Vector2i(1600, 900)
+	root.size = Vector2i(540, 1200) if Phone.on else Vector2i(1600, 900)
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

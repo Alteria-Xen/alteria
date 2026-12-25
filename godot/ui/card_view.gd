@@ -34,6 +34,7 @@ var aura_pulse := 1.0  # pulses per second
 var _status := Color(0, 0, 0, 0)
 var _fx: Node
 var _element = null
+var _press_at := Vector2.INF
 
 
 static func art_texture(id: String, skin_no := 0) -> Texture2D:
@@ -52,7 +53,7 @@ static func art_texture(id: String, skin_no := 0) -> Texture2D:
 
 
 func _init(id := "", skin_no := 0) -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_PASS if Phone.on else Control.MOUSE_FILTER_STOP
 	clip_contents = false
 	if id != "":
 		show_card(id, skin_no)
@@ -193,7 +194,7 @@ func _process(delta: float) -> void:
 	var r := get_global_rect()
 	var m := get_global_mouse_position()
 	var target := Vector2.ZERO
-	var over := r.has_point(m)
+	var over := r.has_point(m) and (not Phone.on or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	if over:
 		target = ((m - r.position) / r.size * 2.0 - Vector2.ONE).clamp(-Vector2.ONE, Vector2.ONE)
 	elif idle_sway:
@@ -233,7 +234,12 @@ func _fit() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if e.pressed:
+		_press_at = e.global_position
+	# on a phone a press may be the start of a scroll, so wait for the finger to lift in place
+	if e.pressed if not Phone.on else (not e.pressed and e.global_position.distance_to(_press_at) < 12):
 		clicked.emit()
 
 

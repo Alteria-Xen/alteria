@@ -15,6 +15,8 @@ var _detail: VBoxContainer
 var _pick_btn: Button
 var _search: LineEdit
 var _tiles := {}
+var _tile_cards := {}  # id -> its CardView
+var _sheet: Control  # phone: the selected card, full screen over the list
 
 
 var _hovered := ""
@@ -34,6 +36,9 @@ static func pickable() -> Array:
 
 
 func _ready() -> void:
+	if Phone.on:
+		_build_phone()
+		return
 	var root := VBoxContainer.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_theme_constant_override("separation", 0)
@@ -49,14 +54,7 @@ func _ready() -> void:
 	back.text = "← Leave game" if main.mode == "online" else "← Menu"
 	back.pressed.connect(main.show_menu)
 	row.add_child(back)
-	var t: String
-	if main.mode == "online":
-		t = "Pick your character"
-	elif main.vs_ai() and who == 1:
-		t = "Pick the AI's character"
-	else:
-		t = "Player %s: pick a character" % (who + 1)
-	var title := Style.title(t, 26, Style.P1 if who == 0 else Style.P2)
+	var title := Style.title(_title_text(), 26, Style.P1 if who == 0 else Style.P2)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	_search = LineEdit.new()
@@ -110,10 +108,155 @@ func _ready() -> void:
 	_render_grid()
 
 
+func _title_text() -> String:
+	if main.mode == "online":
+		return "Pick your character"
+	if main.vs_ai() and who == 1:
+		return "Pick the AI's character"
+	return "Player %s: pick a character" % (who + 1)
+
+
+## Phone: the list fills the screen; tapping a card opens it on a sheet with the Pick button.
+func _build_phone() -> void:
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 8)
+	add_child(root)
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", Style.box(Style.GLASS, Color.TRANSPARENT, 0, 0, 10))
+	root.add_child(bar)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	bar.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	col.add_child(row)
+	var back := Button.new()
+	back.text = "←"
+	back.custom_minimum_size = Vector2(52, 44)
+	back.pressed.connect(main.go_back)
+	row.add_child(back)
+	var title := Style.title(_title_text(), 21, Style.P1 if who == 0 else Style.P2)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(title)
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 12)
+	col.add_child(row2)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Search…"
+	_search.custom_minimum_size.y = 44
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.text_changed.connect(func(_t): _render_grid())
+	row2.add_child(_search)
+	var rnd := Button.new()
+	rnd.text = "🎲 Random"
+	rnd.pressed.connect(func():
+		var ids := pickable()
+		_select(ids[randi() % ids.size()], 0))
+	row2.add_child(rnd)
+
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(_scroll)
+	_grid_box = VBoxContainer.new()
+	_grid_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid_box.add_theme_constant_override("separation", 10)
+	_scroll.add_child(_grid_box)
+
+	_sheet = ColorRect.new()
+	_sheet.color = Color(0.04, 0.03, 0.094)
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.visible = false
+	add_child(_sheet)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for k in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		m.add_theme_constant_override(k, 14)
+	_sheet.add_child(m)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 12)
+	m.add_child(sv)
+	var ds := ScrollContainer.new()
+	ds.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sv.add_child(ds)
+	_detail = VBoxContainer.new()
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail.add_theme_constant_override("separation", 10)
+	ds.add_child(_detail)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 12)
+	sv.add_child(buttons)
+	var close := Button.new()
+	close.text = "← All cards"
+	close.custom_minimum_size = Vector2(130, 56)
+	close.pressed.connect(close_sheet)
+	buttons.add_child(close)
+	_pick_btn = Style.gold_button("Pick")
+	_pick_btn.custom_minimum_size = Vector2(160, 56)
+	_pick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pick_btn.pressed.connect(_confirm)
+	buttons.add_child(_pick_btn)
+
+	_render_grid.call_deferred()  # after layout, which decides the number of columns
+
+
+## Closes the card sheet. Returns false if it wasn't open (then "back" leaves the screen).
+func close_sheet() -> bool:
+	var was := _sheet != null and _sheet.visible
+	if was:
+		_sheet.visible = false
+	return was
+
+
+func _phone_tile(id: String) -> Button:
+	var c := Cards.get_card(id)
+	var tile := Button.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.custom_minimum_size = Vector2(0, 232)
+	_style_tile(tile, id)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(v)
+	var cv := CardView.new()
+	cv.custom_minimum_size.y = 180
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(cv)
+	var nm := Style.label(c.name, 14)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.max_lines_visible = 2
+	nm.add_theme_constant_override("line_spacing", -4)
+	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(nm)
+	tile.pressed.connect(func(): _select(id, sel_skin if id == sel else 0))
+	_tiles[id] = tile
+	_tile_cards[id] = cv
+	_art_queue.append(id)
+	return tile
+
+
+## Phone: loads the pictures of the list one per frame, so the screen opens at once.
+var _art_queue: Array[String] = []
+
+func _process(_delta: float) -> void:
+	if not _art_queue.is_empty():
+		var id: String = _art_queue.pop_front()
+		_tile_cards[id].show_card(id, sel_skin if id == sel else 0)
+
+
 func _render_grid() -> void:
 	for c in _grid_box.get_children():
 		c.queue_free()
 	_tiles.clear()
+	_tile_cards.clear()
+	_art_queue.clear()
 	var q := _search.text.strip_edges().to_lower()
 	var ids := pickable()
 	var groups: Array = GROUPS.duplicate()
@@ -146,6 +289,15 @@ func _render_grid() -> void:
 		group.add_child(gv)
 		gv.add_child(head)
 		_grid_box.add_child(group)
+		if Phone.on:
+			var grid := GridContainer.new()
+			grid.columns = maxi(3, int(size.x / 160))
+			grid.add_theme_constant_override("h_separation", 8)
+			grid.add_theme_constant_override("v_separation", 8)
+			gv.add_child(grid)
+			for id in in_group:
+				grid.add_child(_phone_tile(id))
+			continue
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 10)
 		flow.add_theme_constant_override("v_separation", 10)
@@ -204,10 +356,11 @@ func _tile(id: String) -> Control:
 		tile.z_index = 0
 		tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.12))
 	_tiles[id] = tile
+	_tile_cards[id] = cv
 	return tile
 
 
-func _style_tile(tile: PanelContainer, id: String) -> void:
+func _style_tile(tile: Control, id: String) -> void:
 	var border := Color("2c2650")
 	var bw := 2
 	var glow := Color.TRANSPARENT
@@ -227,7 +380,11 @@ func _style_tile(tile: PanelContainer, id: String) -> void:
 	b.shadow_color = glow if glow_size else Color(0, 0, 0, 0.45)
 	b.shadow_size = glow_size if glow_size else 6
 	b.shadow_offset = Vector2.ZERO if glow_size else Vector2(0, 4)
-	tile.add_theme_stylebox_override("panel", b)
+	if tile is Button:
+		for s in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			tile.add_theme_stylebox_override(s, b)
+	else:
+		tile.add_theme_stylebox_override("panel", b)
 
 
 func _select(id: String, skin: int) -> void:
@@ -238,9 +395,11 @@ func _select(id: String, skin: int) -> void:
 	for k in [old, id]:
 		if _tiles.has(k):
 			_style_tile(_tiles[k], k)
-			var cv: CardView = _tiles[k].get_child(0).get_child(0)
+			var cv: CardView = _tile_cards[k]
 			cv.show_card(k, sel_skin if k == sel else 0)
 	_render_detail()
+	if _sheet:
+		_sheet.visible = true
 
 
 func _render_detail() -> void:
@@ -286,7 +445,7 @@ func _render_detail() -> void:
 		_detail.add_child(n)
 	var forms: Array = c.get("forms", [])
 	if not forms.is_empty():
-		_detail.add_child(Style.label("Other forms (click to enlarge):", 14, Style.MUTED))
+		_detail.add_child(Style.label("Other forms (%s to enlarge):" % ("tap" if Phone.on else "click"), 14, Style.MUTED))
 		var fr := HFlowContainer.new()
 		fr.add_theme_constant_override("h_separation", 8)
 		for f in forms:
