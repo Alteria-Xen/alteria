@@ -18,7 +18,20 @@ func _ready() -> void:
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg.material = ShaderMaterial.new()
 	_bg.material.shader = preload("res://ui/background.gdshader")
-	add_child(_bg)
+	if Phone.on:
+		# draw the backdrop at layout size instead of every screen pixel: a lot less work for the phone
+		var box := SubViewportContainer.new()
+		box.stretch = true
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var vp := SubViewport.new()
+		vp.disable_3d = true
+		vp.gui_disable_input = true
+		box.add_child(vp)
+		vp.add_child(_bg)
+		add_child(box)
+	else:
+		add_child(_bg)
 	var dot := _dot_texture()
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD

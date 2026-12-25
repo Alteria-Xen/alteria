@@ -33,18 +33,20 @@ func _ready() -> void:
 	bar.add_child(row)
 	var back := Button.new()
 	back.text = "← Leave game" if waiting else "← Menu"
-	back.pressed.connect(main.show_menu)
+	back.pressed.connect(main.go_back if Phone.on else main.show_menu)
 	row.add_child(back)
-	var t := Style.title("Online with a friend", 26)
+	var t := Style.title("Online with a friend", 21 if Phone.on else 26)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(t)
 
 	var center := CenterContainer.new()
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if Phone.on:
+		center.size_flags_vertical = Control.SIZE_FILL  # at the top, so the phone's keyboard doesn't cover the code field
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(620, 0)
-	panel.add_theme_stylebox_override("panel", Style.box(Color(0.07, 0.063, 0.15, 0.92), Style.EDGE, 16, 1, 28))
+	panel.custom_minimum_size = Vector2(448 if Phone.on else 620, 0)
+	panel.add_theme_stylebox_override("panel", Style.box(Color(0.07, 0.063, 0.15, 0.92), Style.EDGE, 16, 1, 18 if Phone.on else 28))
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 16)
@@ -64,7 +66,7 @@ func _ready() -> void:
 		online.status.connect(_on_status)
 		return
 
-	var help := Style.label("Each of you plays on your own computer, no account needed. One of you creates a room and sends the code; the other types it in. Each of you picks your own character, and moves stay hidden until both are locked in.", 17, Style.INK)
+	var help := Style.label("Each of you plays on your own %s, no account needed. One of you creates a room and sends the code; the other types it in. Each of you picks your own character, and moves stay hidden until both are locked in." % ("device (another phone, or the game on a computer)" if Phone.on else "computer"), 17, Style.INK)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(help)
 
@@ -81,7 +83,7 @@ func _ready() -> void:
 	jr.add_theme_constant_override("separation", 10)
 	_join_code = LineEdit.new()
 	_join_code.placeholder_text = "Room code"
-	_join_code.custom_minimum_size = Vector2(220, 48)
+	_join_code.custom_minimum_size = Vector2(170 if Phone.on else 220, 48)
 	_join_code.max_length = 12
 	_join_code.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_join_code.add_theme_font_size_override("font_size", 24)
@@ -98,7 +100,7 @@ func _ready() -> void:
 	jr.add_child(paste)
 	var jb := Button.new()
 	jb.text = "Join"
-	jb.custom_minimum_size = Vector2(110, 48)
+	jb.custom_minimum_size = Vector2(84 if Phone.on else 110, 48)
 	jb.pressed.connect(_join)
 	jr.add_child(jb)
 	_form.add_child(jr)
@@ -119,6 +121,8 @@ func _ready() -> void:
 		DisplayServer.clipboard_set("Join my Alteria game! Room code: %s (Menu → Online With A Friend → paste)" % online.code.to_upper())
 		copy.text = "Copied ✓")
 	_code_box.add_child(copy)
+	if Phone.on:
+		_code_box.add_child(_center_label("After sending it, come back here and keep this screen open. Your friend can only join while it is showing.", 16, Style.INK))
 
 	_status = _center_label("", 16, Style.MUTED)
 	v.add_child(_status)

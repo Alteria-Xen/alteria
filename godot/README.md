@@ -10,6 +10,24 @@ and every change on main that touches `godot/` builds `Alteria.exe` on GitHub (A
 `Alteria-windows` download at the bottom of the run). The zip holds `Alteria.exe` and the
 WebRTC library it needs for phones and online play; keep them in the same folder.
 
+### On a phone (Android, no computer needed)
+
+`Alteria.apk` is the whole game as an Android app: vs AI and two players work without internet,
+and online play uses the same rooms as the Windows and web versions. With two players on one phone
+you pass it back and forth; a cover screen hides each pick, and who picks first alternates so the
+phone changes hands once a turn. It needs a 64-bit phone with Android 7 or later.
+
+The "Godot Android build" workflow builds it for every change to `godot/`. An installed app can only
+be updated by an APK signed with the same key, so add these repository secrets to sign every build
+with yours: `ANDROID_KEYSTORE_BASE64` (the keystore file in base64, key alias `alteria`) and
+`ANDROID_KEYSTORE_PASSWORD`. Without them each build gets a throwaway key, and you have to uninstall
+the old app before installing a new one. Raise `version/code` in `export_presets.cfg` for a release.
+
+`ui/phone.gd` switches the screens to the portrait touch layout (`Phone.on`). To see it on a
+computer: `godot --path . --resolution 540x1200 -- --phone`.
+
+### On a computer
+
 Modes: two players on one keyboard (P1 `A S D F` plus `1`-`6`, P2 `J K L ;` plus `7`-`=`,
 picks stay hidden until both lock in), vs AI, and vs AI (easy). `Space` or `Enter` moves on
 after a reveal.
@@ -90,6 +108,13 @@ script errors in the screens:
 
 ```
 godot --headless --path . -s tests/ui_smoke.gd -- 20 1 pvp   # games, seed, mode (pvp/ai/aieasy)
+```
+
+Add `--phone` at the end to play them on the phone layout. `tests/phone_touch.gd` goes through the
+phone screens with real taps and drags and saves pictures (needs a display):
+
+```
+godot --path . -s tests/phone_touch.gd -- <out dir> --phone
 ```
 
 `tests/screenshots.gd` saves pictures of the menu, select and battle screens (needs a display).

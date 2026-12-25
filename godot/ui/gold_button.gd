@@ -83,7 +83,7 @@ func _notification(what: int) -> void:
 
 
 func _to_hover(h: float) -> void:
-	if disabled:
+	if disabled or Phone.on:  # a finger leaves no pointer behind, so nothing is ever "hovered"
 		h = 0.0
 	if _tw:
 		_tw.kill()

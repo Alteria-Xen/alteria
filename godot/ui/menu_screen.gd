@@ -31,7 +31,8 @@ func _ready() -> void:
 	bob.parallel().tween_property(crest, "theme_override_colors/font_shadow_color", Color(1, 0.7, 0.28, 0.95), 1.5).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(crest, "position:y", 0.0, 1.5).set_trans(Tween.TRANS_SINE)
 	bob.parallel().tween_property(crest, "theme_override_colors/font_shadow_color", Color(1, 0.42, 0, 0.8), 1.5).set_trans(Tween.TRANS_SINE)
-	var logo := Style.title("ALTERIA", 96, Color.WHITE)
+	var fs := 76 if Phone.on else 96
+	var logo := Style.title("ALTERIA", fs, Color.WHITE)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	logo.add_theme_color_override("font_outline_color", Color("3a1a05"))
 	logo.add_theme_constant_override("outline_size", 10)
@@ -41,8 +42,8 @@ func _ready() -> void:
 	logo.material.shader = preload("res://ui/gold_text.gdshader")
 	logo.material.set_shader_parameter("shine", -1.0)
 	# the gradient runs from the top of the capitals to the baseline
-	var asc := Style.title_font.get_ascent(96)
-	logo.material.set_shader_parameter("y0", asc - 96 * 0.72)
+	var asc := Style.title_font.get_ascent(fs)
+	logo.material.set_shader_parameter("y0", asc - fs * 0.72)
 	logo.material.set_shader_parameter("y1", asc)
 	col.add_child(logo)
 	var sub := Style.label("T H E   G A M E", 18, Color("cfd6ff"))
@@ -60,10 +61,11 @@ func _ready() -> void:
 	sweep.tween_callback(func(): logo.material.set_shader_parameter("shine", -1.0))
 	col.add_child(Control.new())
 
-	_button(col, "Two Players", "One keyboard, hidden picks", func(): _start("pvp"))
+	_button(col, "Two Players", "Pass the phone, hidden picks" if Phone.on else "One keyboard, hidden picks", func(): _start("pvp"))
 	_button(col, "Vs AI", "Plays the simulator's best mix", func(): _start("ai"))
 	_button(col, "Vs AI (Easy)", "Picks moves at random", func(): _start("aieasy"))
-	_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
+	if not Phone.on:  # that mode needs a big shared screen
+		_button(col, "Phone Controllers", "Each player uses their phone", main.show_couch.bind(true))
 	_button(col, "Online With A Friend", "Private room with a code", main.show_online)
 	_button(col, "Quit", "", func(): get_tree().quit(), true)
 

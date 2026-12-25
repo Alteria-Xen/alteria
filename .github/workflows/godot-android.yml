@@ -1,0 +1,86 @@
+# Builds the Godot version of Alteria as an Android app and attaches it to the run
+# (Actions tab -> the run -> Artifacts -> Alteria-android). Runs on pull requests, on main,
+# and by hand (Run workflow). Signing: see "On a phone" in godot/README.md.
+name: Godot Android build
+
+on:
+  push:
+    branches: [main]
+    paths: ["godot/**", ".github/workflows/godot-android.yml"]
+  pull_request:
+    paths: ["godot/**", ".github/workflows/godot-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download Godot and the Android export template
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot-bin
+          tdir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          unzip -qoj templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$tdir"
+
+      - name: Set up the Android tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" > /dev/null || true
+          test -x "$ANDROID_HOME/build-tools/36.1.0/apksigner"
+          mkdir -p "$HOME/.config/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
+            "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-${GODOT_VERSION}.tres"
+
+      - name: Import assets
+        run: ./godot-bin --headless --path godot --import
+
+      - name: Play a few games through the phone screens
+        run: |
+          ./godot-bin --headless --path godot -s tests/ui_smoke.gd -- 6 3 pvp --phone 2>&1 | tee smoke.log
+          grep -q "UI SMOKE OK" smoke.log
+          ./godot-bin --headless --path godot -s tests/ui_smoke.gd -- 4 4 ai --phone 2>&1 | tee smoke2.log
+          grep -q "UI SMOKE OK" smoke2.log
+          ! grep -E "SCRIPT ERROR|Parse Error" smoke.log smoke2.log
+
+      - name: Export the app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          key="$RUNNER_TEMP/alteria.keystore"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$key"
+          else
+            echo "::notice::No signing key in the repository secrets: using a throwaway one."
+            KEYSTORE_PASSWORD="throwaway"
+            keytool -genkeypair -keystore "$key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+              -alias alteria -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Alteria"
+          fi
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$key"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER=alteria
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEYSTORE_PASSWORD"
+          mkdir -p godot/export/android
+          ./godot-bin --headless --path godot --export-release "Android" export/android/Alteria.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify godot/export/android/Alteria.apk
+          unzip -l godot/export/android/Alteria.apk | grep -q libwebrtc_native
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alteria-android
+          path: godot/export/android/Alteria.apk
